@@ -1,0 +1,1841 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UrbanCalc Pro — Tính Toán Quy Hoạch & Kiểm Tra Công Thức Ngược (QCVN 01:2026/BXD)</title>
+
+  <!-- Google Fonts with safe system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            arch: {
+              teal: '#63918D',
+              tealDark: '#4B726E',
+              tealLight: '#EBF2F1',
+              sage: '#A6A99B',
+              sand: '#DEC4AE',
+              coral: '#F39873',
+              coralDark: '#DF7A52',
+              surface: '#F7F8F7',
+              obsidian: '#0B0F17',
+              slateCard: '#131926',
+              slateBorder: '#212A3E'
+            }
+          },
+          borderRadius: {
+            'bento': '20px'
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --accent-primary: #63918D;
+      --accent-primary-dark: #4B726E;
+      --accent-highlight: #F39873;
+      --accent-badge: #DEC4AE;
+      --accent-muted: #A6A99B;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(166, 169, 155, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent-primary); }
+
+    .bento-card {
+      border-radius: 20px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .dark .bento-card {
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .bg-accent { background-color: var(--accent-primary); }
+    .hover\:bg-accent-dark:hover { background-color: var(--accent-primary-dark); }
+    .text-accent { color: var(--accent-primary); }
+    .border-accent { border-color: var(--accent-primary); }
+
+    input[type="number"], select {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media print {
+      header, .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .bento-card { border: 1px solid #cbd5e1 !important; box-shadow: none !important; break-inside: avoid; }
+      #print-summary-sheet { display: block !important; }
+      #interactive-workspace { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-arch-surface text-slate-900 dark:bg-arch-obsidian dark:text-slate-100 antialiased selection:bg-arch-teal selection:text-white transition-colors duration-200">
+
+  <!-- Toast Notification Stack -->
+  <div id="toast-root" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- TOP EXECUTIVE HEADER -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-arch-slateCard/90 backdrop-blur-md border-b border-slate-200/80 dark:border-arch-slateBorder">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-accent text-white flex items-center justify-center shadow-xs shrink-0">
+          <span data-icon="calculator"></span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-display font-extrabold text-base tracking-tight text-slate-900 dark:text-white">URBANGIS &amp; CALC PRO</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-arch-sand/70 text-slate-900">QCVN 01:2026/BXD</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Hệ thống Tính toán Chỉ tiêu Quy hoạch &amp; Kiểm tra Công thức Ngược (Reverse-Check)</p>
+        </div>
+      </div>
+
+      <!-- Right Master Drive & Report Controls -->
+      <div class="flex items-center gap-2 no-print">
+        <a href="https://drive.google.com/drive/folders/16TDtWY5WiyeNF8B7Z19O6w_kOqp8bpf7" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-accent hover:bg-accent-dark text-white flex items-center gap-1.5 shadow-xs transition-colors">
+          <span data-icon="hardDrive"></span>
+          <span>Kho Drive Tổng</span>
+          <span data-icon="externalLink"></span>
+        </a>
+
+        <button onclick="printFullSummaryReport()" class="px-3 py-2 rounded-xl text-xs font-bold bg-arch-coral/20 hover:bg-arch-coral/30 text-arch-coralDark dark:text-arch-coral flex items-center gap-1.5 transition-colors">
+          <span data-icon="printer"></span>
+          <span class="hidden md:inline">Xuất Bảng Kiểm tra Tổng hợp (PDF)</span>
+        </button>
+
+        <button onclick="resetAllCalculators()" title="Khôi phục thông số mặc định" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <span data-icon="rotateCcw"></span>
+        </button>
+
+        <button onclick="toggleDarkMode()" title="Giao diện Sáng / Tối" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-arch-sand transition-colors">
+          <span class="dark:hidden" data-icon="moon"></span>
+          <span class="hidden dark:inline" data-icon="sun"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main id="interactive-workspace" class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+
+    <!-- LEGAL & DRIVE REFERENCE QUICK BAR -->
+    <section class="bento-card bg-white dark:bg-arch-slateCard p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 shrink-0">
+        <span class="text-accent" data-icon="folderOpen"></span>
+        <span>Thư mục Pháp lý &amp; Biểu mẫu Gốc (Drive):</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-[11px]">
+        <a href="https://drive.google.com/drive/folders/1rKi5EvTQV5u9InkG_PRR4ciZVulp3sCn" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-arch-sand/50 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1 transition-colors">
+          <span>1. Bảng tính giá tiền TT 17/2025</span>
+          <span data-icon="externalLink"></span>
+        </a>
+        <a href="https://drive.google.com/drive/folders/1mFQP9Pzx_yZiNK9zh3OjqQjhxWhW7cUI" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-arch-sand/50 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1 transition-colors">
+          <span>2. Luật_Tiêu chuẩn_QCVN_TCVN</span>
+          <span data-icon="externalLink"></span>
+        </a>
+        <a href="https://drive.google.com/drive/folders/1bKpzupReMXg82LxJ4bmhGlP30K3_0Skd" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-arch-sand/50 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1 transition-colors">
+          <span>8. Hồ sơ thuyết minh</span>
+          <span data-icon="externalLink"></span>
+        </a>
+        <a href="https://drive.google.com/drive/folders/1w-DUgyiaZo_VolzWkSqTHGhU8nggtBsv" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-arch-sand/50 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1 transition-colors">
+          <span>9. Các luật liên quan</span>
+          <span data-icon="externalLink"></span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 6-MODULE NAVIGATION TABS -->
+    <nav class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5" id="module-tabs"></nav>
+
+    <!-- ACTIVE MODULE CALCULATOR CONTAINER -->
+    <section id="module-canvas"></section>
+
+  </main>
+
+  <!-- PRINT-ONLY CONSOLIDATED 6-MODULE SUMMARY REPORT -->
+  <section id="print-summary-sheet" class="hidden max-w-4xl mx-auto p-8 space-y-6 text-slate-900">
+    <div class="border-b-2 border-slate-900 pb-4 flex items-end justify-between">
+      <div>
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-500">BẢNG TỔNG HỢP TÍNH TOÁN &amp; KIỂM TRA CHỈ TIÊU QUY HOẠCH</div>
+        <h1 class="text-2xl font-extrabold mt-1">BÁO CÁO THẨM TRA CHỈ TIÊU KỸ THUẬT &amp; DỰ TOÁN</h1>
+        <p class="text-xs text-slate-600 mt-1">Cơ sở pháp lý: QCVN 01:2026/BXD • NĐ 100/2024/NĐ-CP • QCVN 04:2021/BXD • QCVN 13:2018/BXD • TT 17/2025/TT-BXD</p>
+      </div>
+      <div class="text-right text-xs text-slate-500">
+        <div>Ngày xuất: <span id="print-date"></span></div>
+        <div>KTS. Trần Thị Thanh Vân</div>
+      </div>
+    </div>
+    <div id="print-summary-body" class="space-y-4 text-xs"></div>
+  </section>
+
+  <script>
+    // =========================================================================
+    // 1. INLINE SVG ICONS (ZERO EXTERNAL CDN DEPENDENCY)
+    // =========================================================================
+    const ICONS = {
+      calculator: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>',
+      hardDrive: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
+      externalLink: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>',
+      printer: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>',
+      rotateCcw: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
+      moon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+      sun: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
+      folderOpen: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>',
+      copy: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>',
+      arrowRightLeft: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>',
+      building: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>',
+      graduationCap: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>',
+      car: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>',
+      arrowUpDown: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>',
+      network: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg>',
+      banknote: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>'
+    };
+
+    function hydrateIcons() {
+      document.querySelectorAll('[data-icon]').forEach(el => {
+        const key = el.getAttribute('data-icon');
+        if (ICONS[key]) el.innerHTML = ICONS[key];
+      });
+    }
+
+    // =========================================================================
+    // 2. MODULE METADATA & GOOGLE DRIVE DIRECT LINKS
+    // =========================================================================
+    const MODULES = [
+      {
+        id: 'noxh',
+        code: '3. Nhà ở xã hội',
+        shortTitle: 'Nhà ở xã hội',
+        standard: 'NĐ 100/2024/NĐ-CP & QCVN 01:2026/BXD',
+        icon: 'building',
+        driveUrl: 'https://drive.google.com/drive/folders/1Zp_JFfzxz_Wb69LXWW2lR7Lyn4Vq0udb'
+      },
+      {
+        id: 'school',
+        code: '4. Trường học',
+        shortTitle: 'Trường học',
+        standard: 'QCVN 01:2026/BXD & TT 13/2020/TT-BGDĐT',
+        icon: 'graduationCap',
+        driveUrl: 'https://drive.google.com/drive/folders/1RttSEugtkFXc3Fzy9AvuaFdeNc5gCCaF'
+      },
+      {
+        id: 'parking',
+        code: '5. Bãi đỗ xe',
+        shortTitle: 'Bãi đỗ xe',
+        standard: 'QCVN 01:2026/BXD & QCVN 13:2018/BXD',
+        icon: 'car',
+        driveUrl: 'https://drive.google.com/drive/folders/1Wb5vdqodOZMQfbuSSieshRGLeBjxJaBc'
+      },
+      {
+        id: 'elevator',
+        code: '5. Thang máy',
+        shortTitle: 'Thang máy',
+        standard: 'QCVN 04:2021/BXD & TCVN 6396',
+        icon: 'arrowUpDown',
+        driveUrl: 'https://drive.google.com/drive/folders/1eHpb1fcfCtI49ADO4RgidXu8yWCXqzZM'
+      },
+      {
+        id: 'htkt',
+        code: '6. HTKT',
+        shortTitle: 'Hạ tầng kỹ thuật',
+        standard: 'QCVN 01:2026/BXD (Cấp thoát nước, Điện, Cây xanh)',
+        icon: 'network',
+        driveUrl: 'https://drive.google.com/drive/folders/15N7HvfJ-VIiVzog2YGtrEGu_E01LfPhh'
+      },
+      {
+        id: 'cost',
+        code: '7. Dự toán',
+        shortTitle: 'Dự toán Quy hoạch',
+        standard: 'Thông tư 17/2025/TT-BXD',
+        icon: 'banknote',
+        driveUrl: 'https://drive.google.com/drive/folders/1GgJWZaVlY4zUpIk_9ShFy9JbQDuatIQx'
+      }
+    ];
+
+    // =========================================================================
+    // 3. STATE & PERSISTENCE
+    // =========================================================================
+    const STORE_KEY = 'urbancalc_pro_6modules_v1';
+
+    const DEFAULT_STATE = {
+      activeTab: 'noxh',
+      darkMode: false,
+      modes: {
+        noxh: 'forward',
+        school: 'forward',
+        parking: 'forward',
+        elevator: 'forward',
+        htkt: 'forward',
+        cost: 'forward'
+      },
+      // 3. Nhà ở xã hội
+      noxh: {
+        commLandArea: 45000,       // m2 đất ở thương mại
+        far: 3.5,                  // Hệ số sử dụng đất
+        avgUnitArea: 62,           // m2 sàn/căn NOXH
+        ratioPct: 20,              // % quỹ đất NOXH (20% đô thị ĐB, I, II, III)
+        landPriceMil: 28,          // Triệu đồng/m2 đất (theo bảng giá đất)
+        infraCostMil: 3.5,         // Triệu đồng/m2 suất đầu tư HTKT
+        // Reverse inputs
+        revDesignNoxhFloor: 28000, // m2 sàn NOXH thực tế thiết kế
+        revTargetCommLand: 45000   // m2 đất ở thương mại dự kiến của dự án
+      },
+      // 4. Trường học
+      // 5A. Bãi đỗ xe (Bảng 2.19 - Mục 2.9.4 QCVN 01:2021/BXD)
+      parking: {
+        // Nhóm 2: Văn phòng - TMDV - Khách sạn (Bảng 2.19)
+        hotel3PlusRooms: 240,       // Khách sạn từ 3 sao trở lên: 4 phòng / 1 chỗ ô tô con
+        hotelUnder3Rooms: 80,       // Khách sạn dưới 3 sao (50% định mức): 8 phòng / 1 chỗ ô tô con
+        officePremiumArea: 15000,   // Văn phòng cao cấp: 100 m² sàn sử dụng / 1 chỗ ô tô con
+        mallArea: 12000,            // Trung tâm thương mại: 100 m² sàn sử dụng / 1 chỗ ô tô con
+        conventionArea: 4000,       // Trung tâm hội nghị, triển lãm: 100 m² sàn sử dụng / 1 chỗ ô tô con
+        officeStandardArea: 8000,   // Văn phòng thông thường, công trình dịch vụ (50%): 200 m² / 1 chỗ
+        // Nhóm bổ sung: Căn hộ ở (tùy chọn tổ hợp)
+        aptCommArea: 0,             // Nhà ở thương mại (m² sàn sử dụng, ~100m²/chỗ)
+        aptNoxhArea: 0,             // Nhà ở xã hội (m² sàn sử dụng, ~200m²/chỗ)
+        // Phương tiện bổ sung ngoài ô tô con (25 m²/xe)
+        motoPerCar: 2.0,            // Hệ số xe máy / 1 chỗ ô tô (3 m²/xe)
+        bikePerCar: 0.5,            // Hệ số xe đạp / 1 chỗ ô tô (0,9 m²/xe)
+        busSpots: 2,                // Số chỗ ô tô buýt (40 m²/xe)
+        truckSpots: 2,              // Số chỗ ô tô tải (30 m²/xe)
+        // Quy đổi tầng hầm
+        basementArea: 8500,         // m² diện tích 1 sàn tầng hầm
+        basementEffRatio: 0.70,     // Hệ số sử dụng diện tích hầm (trừ ram dốc, lõi thang, cột)
+        // Reverse inputs (Check công thức ngược)
+        revInputMode: 'area',       // 'area' (nhập m² đỗ xe thực tế) | 'spots' (nhập số chỗ ô tô con)
+        revProvidedArea: 12500,     // m² diện tích đỗ xe thực tế bố trí
+        revProvidedCarSpots: 420,   // Số chỗ ô tô con bố trí thực tế
+        revNonCarSharePct: 18,      // % diện tích dành cho xe máy/xe đạp/buýt/tải khi nhập tổng m²
+        revCheckType: 'office_premium', // 'hotel_3plus' | 'office_premium' | 'mall' | 'convention' | 'hotel_under3' | 'office_std'
+        revTargetScale: 38000       // Quy mô dự kiến (Số phòng nếu là KS, hoặc m² sàn nếu là VP/TTTM)
+      },
+      // 5B. Thang máy
+      elevator: {
+        aboveFloors: 25,           // Số tầng nổi
+        basementFloors: 2,         // Số tầng hầm
+        totalApts: 320,            // Tổng số căn hộ
+        popPerApt: 3.2,            // Người/căn hộ
+        elevatorCount: 5,          // Số thang máy bố trí
+        loadKg: 1000,              // Tải trọng mỗi thang (kg)
+        speedMs: 2.5,              // Tốc độ (m/s)
+        // Reverse inputs
+        revElevatorCount: 4,       // Số thang máy hiện có
+        revLoadKg: 1000,           // Tải trọng mỗi thang
+        revFloors: 24,             // Số tầng phục vụ
+        revPlannedApts: 310        // Số căn hộ dự kiến thiết kế
+      },
+      // 6. HTKT
+      htkt: {
+        population: 22000,         // Người
+        totalAreaHa: 48.5,         // ha toàn khu
+        waterNorm: 180,            // lít/người.ngđ (150 - 180)
+        fireFlowLs: 25,            // lít/s chữa cháy (3 giờ)
+        wasteRate: 1.1,            // kg/người.ngđ (0.9 - 1.3)
+        elecNormW: 450,            // W/người (350 - 500)
+        greenAreaHa: 3.8,          // ha đất cây xanh sử dụng công cộng
+        trafficRatioPct: 18.5,     // % đất giao thông
+        // Reverse inputs (Nguồn đấu nối giới hạn)
+        revCapWaterM3: 4200,       // m3/ngđ tại điểm đấu nối cấp nước
+        revCapElecKVA: 11500,      // kVA nguồn trạm biến áp
+        revCapWastewaterM3: 3600,  // m3/ngđ công suất trạm XLNT
+        revGreenAreaHa: 3.2        // ha quỹ đất cây xanh bố trí
+      },
+      // 7. Dự toán TT 17/2025/TT-BXD
+      cost: {
+        projectType: 'pk_2000',    // 'qhc' | 'pk_2000' | 'ct_500' | 'nong_thon' | 'tkdt'
+        areaHa: 120,               // ha
+        kFactor: 1.0,              // Hệ số điều chỉnh (1.0 chuẩn; 1.15 cải tạo/phức tạp)
+        vatPct: 8,                 // 8% hoặc 10%
+        includePublishPct: 2.0,    // Chi phí công bố quy hoạch (~2% lập đồ án)
+        // Reverse inputs
+        revBudgetMil: 3800,        // Ngân sách phê duyệt (Triệu đồng, đã gồm VAT)
+        revProjectType: 'pk_2000',
+        revKFactor: 1.0,
+        revVatPct: 8
+      }
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return {
+          ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+          ...parsed,
+          modes: { ...DEFAULT_STATE.modes, ...(parsed.modes || {}) },
+          noxh: { ...DEFAULT_STATE.noxh, ...(parsed.noxh || {}) },
+          school: { ...DEFAULT_STATE.school, ...(parsed.school || {}) },
+          parking: { ...DEFAULT_STATE.parking, ...(parsed.parking || {}) },
+          elevator: { ...DEFAULT_STATE.elevator, ...(parsed.elevator || {}) },
+          htkt: { ...DEFAULT_STATE.htkt, ...(parsed.htkt || {}) },
+          cost: { ...DEFAULT_STATE.cost, ...(parsed.cost || {}) }
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 4. FORMATTING & MATH UTILITIES
+    // =========================================================================
+    const fmtInt = n => isFinite(n) ? Math.round(n).toLocaleString('vi-VN') : '0';
+    const fmtDec = (n, d = 2) => isFinite(n) ? Number(n).toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d }) : '0';
+
+    // Linear interpolation helper for Thông tư 17/2025/TT-BXD cost norm tables (Triệu đồng / ha)
+    function interpolateNorm(areaHa, table) {
+      if (areaHa <= table[0][0]) return table[0][1];
+      if (areaHa >= table[table.length - 1][0]) return table[table.length - 1][1];
+      for (let i = 0; i < table.length - 1; i++) {
+        const [x1, y1] = table[i];
+        const [x2, y2] = table[i + 1];
+        if (areaHa >= x1 && areaHa <= x2) {
+          return y1 + ((areaHa - x1) / (x2 - x1)) * (y2 - y1);
+        }
+      }
+      return table[0][1];
+    }
+
+    // Định mức chi phí lập đồ án quy hoạch tham chiếu Thông tư 17/2025/TT-BXD (Đơn vị: Triệu đồng/ha)
+    const TT17_NORM_TABLES = {
+      qhc: {
+        label: 'Quy hoạch chung đô thị (1/5.000 - 1/10.000)',
+        // [ha, triệu đồng/ha]
+        points: [[100, 14.5], [300, 9.2], [500, 7.1], [1000, 4.8], [3000, 2.7], [5000, 2.05], [10000, 1.45]],
+        taskRatio: 0.085,   // Nhiệm vụ QH ~ 8.5% chi phí lập đồ án
+        appraiseRatio: 0.068, // Thẩm định ~ 6.8%
+        manageRatio: 0.055  // Quản lý nghiệp vụ ~ 5.5%
+      },
+      pk_2000: {
+        label: 'Quy hoạch phân khu đô thị (1/2.000)',
+        points: [[50, 24.5], [100, 18.2], [200, 13.4], [500, 8.6], [1000, 5.9], [2000, 4.2]],
+        taskRatio: 0.092,
+        appraiseRatio: 0.072,
+        manageRatio: 0.060
+      },
+      ct_500: {
+        label: 'Quy hoạch chi tiết đô thị (1/500)',
+        points: [[5, 68.0], [10, 51.5], [20, 39.0], [50, 26.8], [100, 19.5], [200, 14.2], [500, 9.8]],
+        taskRatio: 0.105,
+        appraiseRatio: 0.078,
+        manageRatio: 0.065
+      },
+      nong_thon: {
+        label: 'Quy hoạch chung xã / Quy hoạch nông thôn',
+        points: [[200, 5.4], [500, 3.6], [1000, 2.45], [2000, 1.65], [5000, 0.98]],
+        taskRatio: 0.095,
+        appraiseRatio: 0.075,
+        manageRatio: 0.062
+      },
+      tkdt: {
+        label: 'Thiết kế đô thị riêng (1/500)',
+        points: [[5, 76.0], [10, 58.0], [20, 44.5], [50, 31.0], [100, 22.8]],
+        taskRatio: 0.110,
+        appraiseRatio: 0.080,
+        manageRatio: 0.068
+      }
+    };
+
+    // =========================================================================
+    // 5. CALCULATION ENGINES (FORWARD + REVERSE CHECK FOR ALL 6 MODULES)
+    // =========================================================================
+
+    // --- MODULE 3: NHÀ Ở XÃ HỘI ---
+    function calcNoxh() {
+      const d = state.noxh;
+      // Forward
+      const noxhLand = d.commLandArea * (d.ratioPct / 100);
+      const minNoxhFloor = noxhLand * d.far;
+      const units = d.avgUnitArea > 0 ? Math.floor(minNoxhFloor / d.avgUnitArea) : 0;
+      const pop = Math.round(units * 3.0);
+      const cashEquivMil = noxhLand * (d.landPriceMil + d.infraCostMil);
+
+      // Reverse
+      const revEqLand = d.far > 0 ? d.revDesignNoxhFloor / d.far : 0;
+      const revMaxCommLand = d.ratioPct > 0 ? revEqLand / (d.ratioPct / 100) : 0;
+      const revAchievedRatio = d.revTargetCommLand > 0 ? (revEqLand / d.revTargetCommLand) * 100 : 0;
+      const reqFloorForTarget = d.revTargetCommLand * (d.ratioPct / 100) * d.far;
+      const floorGap = d.revDesignNoxhFloor - reqFloorForTarget;
+      const pass = revAchievedRatio >= d.ratioPct - 0.01;
+
+      return {
+        noxhLand, minNoxhFloor, units, pop, cashEquivMil,
+        revEqLand, revMaxCommLand, revAchievedRatio, reqFloorForTarget, floorGap, pass
+      };
+    }
+
+    // --- MODULE 4: TRƯỜNG HỌC ---
+    function calcSchool() {
+      const d = state.school || {
+        population: 15000,
+        cityTier: 'special_1',
+        rateMN: 35,
+        rateTH: 65,
+        rateTHCS: 55,
+        rateTHPT: 35,
+        revLevel: 'th',
+        revProvidedLandM2: 14500,
+        revPlannedPop: 14000
+      };
+      const isSpecial = d.cityTier === 'special_1';
+      const normLandMN = isSpecial ? 8 : 12;   // m2 / học sinh
+      const normLandPT = isSpecial ? 6 : 10;   // m2 / học sinh (TH, THCS, THPT)
+
+      // Forward calculation
+      const kidsMN = Math.ceil((d.population / 1000) * d.rateMN);
+      const hsTH = Math.ceil((d.population / 1000) * d.rateTH);
+      const hsTHCS = Math.ceil((d.population / 1000) * d.rateTHCS);
+      const hsTHPT = Math.ceil((d.population / 1000) * d.rateTHPT);
+
+      const clsMN = Math.ceil(kidsMN / 25);
+      const clsTH = Math.ceil(hsTH / 35);
+      const clsTHCS = Math.ceil(hsTHCS / 45);
+      const clsTHPT = Math.ceil(hsTHPT / 45);
+
+      const landMN = kidsMN * normLandMN;
+      const landTH = hsTH * normLandPT;
+      const landTHCS = hsTHCS * normLandPT;
+      const landTHPT = hsTHPT * normLandPT;
+      const totalLand = landMN + landTH + landTHCS + landTHPT;
+
+      // Reverse check
+      const levels = {
+        mn: { name: 'Mầm non', ratePer1k: d.rateMN, landPerStudent: normLandMN, unitLabel: 'cháu' },
+        th: { name: 'Tiểu học', ratePer1k: d.rateTH, landPerStudent: normLandPT, unitLabel: 'HS' },
+        thcs: { name: 'THCS', ratePer1k: d.rateTHCS, landPerStudent: normLandPT, unitLabel: 'HS' },
+        thpt: { name: 'THPT', ratePer1k: d.rateTHPT, landPerStudent: normLandPT, unitLabel: 'HS' }
+      };
+      const lv = levels[d.revLevel] || levels.th;
+      const maxStudents = lv.landPerStudent > 0 ? Math.floor(d.revProvidedLandM2 / lv.landPerStudent) : 0;
+      const maxServedPop = lv.ratePer1k > 0 ? Math.floor((maxStudents / lv.ratePer1k) * 1000) : 0;
+      const reqStudentsForPlannedPop = Math.ceil((d.revPlannedPop / 1000) * lv.ratePer1k);
+      const reqLandForPlannedPop = reqStudentsForPlannedPop * lv.landPerStudent;
+      const landSurplus = d.revProvidedLandM2 - reqLandForPlannedPop;
+      const pass = d.revProvidedLandM2 >= reqLandForPlannedPop;
+
+      return {
+        normLandMN, normLandPT,
+        kidsMN, hsTH, hsTHCS, hsTHPT,
+        clsMN, clsTH, clsTHCS, clsTHPT,
+        landMN, landTH, landTHCS, landTHPT, totalLand,
+        lv, maxStudents, maxServedPop, reqStudentsForPlannedPop, reqLandForPlannedPop, landSurplus, pass
+      };
+    }
+
+    // --- MODULE 5A: BÃI ĐỖ XE (MỤC 2.9.4 - BẢNG 2.19 QCVN 01:2021/BXD) ---
+    function calcParking() {
+      const d = state.parking;
+      // 1. Tính số chỗ ô tô con tối thiểu theo từng hạng mục (Bảng 2.19)
+      const carsHotel3Plus = d.hotel3PlusRooms / 4;         // 4 phòng / 1 chỗ
+      const carsHotelUnder3 = d.hotelUnder3Rooms / 8;       // 50% định mức -> 8 phòng / 1 chỗ
+      const carsOfficePrem = d.officePremiumArea / 100;     // 100 m² / 1 chỗ
+      const carsMall = d.mallArea / 100;                    // 100 m² / 1 chỗ
+      const carsConvention = d.conventionArea / 100;        // 100 m² / 1 chỗ
+      const carsOfficeStd = d.officeStandardArea / 200;     // 50% định mức -> 200 m² / 1 chỗ
+      const carsAptComm = d.aptCommArea / 100;              // ~100 m² / 1 chỗ
+      const carsAptNoxh = d.aptNoxhArea / 200;              // ~200 m² / 1 chỗ
+
+      const rawCarSpots = carsHotel3Plus + carsHotelUnder3 + carsOfficePrem + carsMall + carsConvention + carsOfficeStd + carsAptComm + carsAptNoxh;
+      const carSpots = Math.ceil(rawCarSpots);
+
+      // 2. Quy đổi diện tích phương tiện (m²/xe): Ô tô con 25, Xe máy 3, Xe đạp 0.9, Ô tô buýt 40, Ô tô tải 30
+      const motoSpots = Math.ceil(carSpots * d.motoPerCar);
+      const bikeSpots = Math.ceil(carSpots * d.bikePerCar);
+      const busSpots = Math.max(0, Math.round(d.busSpots));
+      const truckSpots = Math.max(0, Math.round(d.truckSpots));
+
+      const areaCar = carSpots * 25;
+      const areaMoto = motoSpots * 3;
+      const areaBike = bikeSpots * 0.9;
+      const areaBus = busSpots * 40;
+      const areaTruck = truckSpots * 30;
+
+      const totalNetParkingArea = areaCar + areaMoto + areaBike + areaBus + areaTruck;
+      const eff = Math.min(0.95, Math.max(0.4, d.basementEffRatio || 0.7));
+      const totalGrossBasementArea = totalNetParkingArea / eff;
+      const basementsNeeded = d.basementArea > 0 ? totalGrossBasementArea / d.basementArea : 0;
+
+      // 3. Kiểm tra công thức ngược (Reverse-Check)
+      let revEffectiveCarSpots = 0;
+      if (d.revInputMode === 'spots') {
+        revEffectiveCarSpots = Math.max(0, d.revProvidedCarSpots);
+      } else {
+        const netAreaForCars = d.revProvidedArea * (1 - (d.revNonCarSharePct / 100));
+        revEffectiveCarSpots = Math.floor(netAreaForCars / 25);
+      }
+
+      // Quy mô tối đa cho từng loại công trình theo Bảng 2.19
+      const maxHotel3PlusRooms = revEffectiveCarSpots * 4;     // 4 phòng / chỗ
+      const maxHotelUnder3Rooms = revEffectiveCarSpots * 8;    // 8 phòng / chỗ (50% định mức)
+      const maxOfficePremArea = revEffectiveCarSpots * 100;    // 100 m² / chỗ
+      const maxMallArea = revEffectiveCarSpots * 100;          // 100 m² / chỗ
+      const maxConventionArea = revEffectiveCarSpots * 100;    // 100 m² / chỗ
+      const maxOfficeStdArea = revEffectiveCarSpots * 200;     // 200 m² / chỗ (50% định mức)
+
+      const typeCatalog = {
+        hotel_3plus: { label: 'Khách sạn từ 3 sao trở lên (4 phòng/chỗ)', unit: 'phòng', maxVal: maxHotel3PlusRooms, divisor: 4 },
+        office_premium: { label: 'Văn phòng cao cấp (100 m² sàn/chỗ)', unit: 'm² sàn', maxVal: maxOfficePremArea, divisor: 100 },
+        mall: { label: 'Trung tâm thương mại (100 m² sàn/chỗ)', unit: 'm² sàn', maxVal: maxMallArea, divisor: 100 },
+        convention: { label: 'Trung tâm hội nghị, triển lãm (100 m² sàn/chỗ)', unit: 'm² sàn', maxVal: maxConventionArea, divisor: 100 },
+        hotel_under3: { label: 'Khách sạn dưới 3 sao (50% ĐM → 8 phòng/chỗ)', unit: 'phòng', maxVal: maxHotelUnder3Rooms, divisor: 8 },
+        office_std: { label: 'Văn phòng thông thường, dịch vụ (50% ĐM → 200 m²/chỗ)', unit: 'm² sàn', maxVal: maxOfficeStdArea, divisor: 200 }
+      };
+
+      const selectedRev = typeCatalog[d.revCheckType] || typeCatalog.office_premium;
+      const reqCarsForTarget = Math.ceil(d.revTargetScale / selectedRev.divisor);
+      const carSpotsMargin = revEffectiveCarSpots - reqCarsForTarget;
+      const fulfillPct = reqCarsForTarget > 0 ? (revEffectiveCarSpots / reqCarsForTarget) * 100 : 100;
+      const pass = revEffectiveCarSpots >= reqCarsForTarget;
+
+      return {
+        carsHotel3Plus, carsHotelUnder3, carsOfficePrem, carsMall, carsConvention, carsOfficeStd, carsAptComm, carsAptNoxh,
+        rawCarSpots, carSpots, motoSpots, bikeSpots, busSpots, truckSpots,
+        areaCar, areaMoto, areaBike, areaBus, areaTruck,
+        totalNetParkingArea, totalGrossBasementArea, basementsNeeded,
+        revEffectiveCarSpots, maxHotel3PlusRooms, maxHotelUnder3Rooms,
+        maxOfficePremArea, maxMallArea, maxConventionArea, maxOfficeStdArea,
+        selectedRev, reqCarsForTarget, carSpotsMargin, fulfillPct, pass
+      };
+    }
+
+    // --- MODULE 5B: THANG MÁY ---
+    function calcElevator() {
+      const d = state.elevator;
+      const totalPop = Math.round(d.totalApts * d.popPerApt);
+      // QCVN 04:2021/BXD: tối thiểu 1 thang máy / 200 người cư trú (hoặc 1 thang / 70 căn hộ)
+      const minByPop = Math.ceil(totalPop / 200);
+      const minByApts = Math.ceil(d.totalApts / 70);
+      const minRequired = Math.max(1, minByPop, minByApts);
+
+      const buildingHeightM = d.aboveFloors * 3.3;
+      const needsStretcher = d.aboveFloors >= 10 || buildingHeightM >= 28; // Băng ca cấp cứu 1100x2100, >=1000kg
+      const needsFireElevator = buildingHeightM > 28; // Thang máy chữa cháy
+      const stretcherOk = !needsStretcher || d.loadKg >= 1000;
+
+      // Round trip time (RTT) & 5-minute Handling Capacity estimation
+      const totalStops = d.aboveFloors + d.basementFloors;
+      const travelHeight = totalStops * 3.3;
+      const rttSec = Math.max(55, (travelHeight / Math.max(1, d.speedMs)) * 1.65 + (totalStops * 0.42 * 6.5));
+      const intervalSec = d.elevatorCount > 0 ? rttSec / d.elevatorCount : 999;
+      const personsPerCar = Math.max(6, Math.floor((d.loadKg * 0.8) / 75));
+      const hc5MinPct = totalPop > 0 && intervalSec > 0
+        ? (((300 / intervalSec) * personsPerCar) / totalPop) * 100
+        : 0;
+
+      const forwardPass = d.elevatorCount >= minRequired && stretcherOk;
+
+      // Reverse
+      const revMaxPop = d.revElevatorCount * 200;
+      const revMaxApts = Math.min(d.revElevatorCount * 70, Math.floor(revMaxPop / Math.max(1, d.popPerApt)));
+      const revBuildingH = d.revFloors * 3.3;
+      const revStretcherPass = revBuildingH < 28 || d.revLoadKg >= 1000;
+      const aptsMargin = revMaxApts - d.revPlannedApts;
+      const revPass = d.revPlannedApts <= revMaxApts && revStretcherPass;
+
+      return {
+        totalPop, minByPop, minByApts, minRequired,
+        buildingHeightM, needsStretcher, needsFireElevator, stretcherOk,
+        rttSec, intervalSec, hc5MinPct, forwardPass,
+        revMaxPop, revMaxApts, revBuildingH, revStretcherPass, aptsMargin, revPass
+      };
+    }
+
+    // --- MODULE 6: HẠ TẦNG KỸ THUẬT (HTKT) ---
+    function calcHtkt() {
+      const d = state.htkt;
+      // 1. Cấp nước (QCVN 01:2026/BXD)
+      const qSinhHoat = (d.population * d.waterNorm) / 1000; // m3/ngđ
+      const qCongCongTuoi = qSinhHoat * 0.10;
+      const qRoRiDuPhong = (qSinhHoat + qCongCongTuoi) * 0.15;
+      const qChuaChay = (d.fireFlowLs * 3 * 3600) / 1000; // 3 giờ chữa cháy
+      const totalWaterM3 = qSinhHoat + qCongCongTuoi + qRoRiDuPhong + qChuaChay;
+
+      // 2. Thoát nước thải & CTR
+      const wastewaterM3 = qSinhHoat * 0.90;
+      const solidWasteTon = (d.population * d.wasteRate) / 1000;
+
+      // 3. Cấp điện
+      const pSinhHoatKw = (d.population * d.elecNormW) / 1000;
+      const pCongCongKw = pSinhHoatKw * 0.35;
+      const totalElecKva = ((pSinhHoatKw + pCongCongKw) * 0.85) / 0.85; // Hệ số đồng thời 0.85 / cosPhi 0.85
+
+      // 4. Cây xanh & Giao thông
+      const greenM2PerCap = d.population > 0 ? (d.greenAreaHa * 10000) / d.population : 0;
+      const greenPass = greenM2PerCap >= 2.0; // >= 2 m2/người đơn vị ở
+
+      // Reverse (Sức tải hạ tầng tại điểm đấu nối)
+      // Hệ số nước tổng hợp trên 1 người = (waterNorm/1000) * 1.10 * 1.15
+      const waterPerCapM3 = (d.waterNorm / 1000) * 1.10 * 1.15;
+      const maxPopWater = waterPerCapM3 > 0 ? Math.floor(Math.max(0, d.revCapWaterM3 - qChuaChay) / waterPerCapM3) : 0;
+
+      const elecPerCapKva = (d.elecNormW / 1000) * 1.35;
+      const maxPopElec = elecPerCapKva > 0 ? Math.floor(d.revCapElecKVA / elecPerCapKva) : 0;
+
+      const wwPerCapM3 = (d.waterNorm / 1000) * 0.90;
+      const maxPopWastewater = wwPerCapM3 > 0 ? Math.floor(d.revCapWastewaterM3 / wwPerCapM3) : 0;
+
+      const maxPopGreen = Math.floor((d.revGreenAreaHa * 10000) / 2.0); // Ngưỡng tối thiểu 2 m2/người
+
+      const candidates = [
+        { name: 'Cấp nước sạch', pop: maxPopWater },
+        { name: 'Nguồn cấp điện', pop: maxPopElec },
+        { name: 'Xử lý nước thải', pop: maxPopWastewater },
+        { name: 'Quỹ đất cây xanh (≥ 2m²/người)', pop: maxPopGreen }
+      ];
+      candidates.sort((a, b) => a.pop - b.pop);
+      const bottleneck = candidates[0];
+      const maxSafePop = bottleneck.pop;
+      const pass = maxSafePop >= d.population;
+
+      return {
+        qSinhHoat, totalWaterM3, wastewaterM3, solidWasteTon, totalElecKva,
+        greenM2PerCap, greenPass,
+        maxPopWater, maxPopElec, maxPopWastewater, maxPopGreen,
+        bottleneck, maxSafePop, pass
+      };
+    }
+
+    // --- MODULE 7: DỰ TOÁN THÔNG TƯ 17/2025/TT-BXD ---
+    function calcCost() {
+      const d = state.cost;
+      const cfg = TT17_NORM_TABLES[d.projectType] || TT17_NORM_TABLES.pk_2000;
+      const unitNorm = interpolateNorm(d.areaHa, cfg.points);
+      const basePlanCost = d.areaHa * unitNorm * d.kFactor; // Triệu đồng (trước VAT)
+      const taskCost = basePlanCost * cfg.taskRatio;
+      const appraiseCost = basePlanCost * cfg.appraiseRatio;
+      const manageCost = basePlanCost * cfg.manageRatio;
+      const publishCost = basePlanCost * (d.includePublishPct / 100);
+
+      const preTaxTotal = basePlanCost + taskCost + appraiseCost + manageCost + publishCost;
+      const vatAmount = preTaxTotal * (d.vatPct / 100);
+      const grandTotalMil = preTaxTotal + vatAmount;
+
+      // Reverse: Từ tổng ngân sách phê duyệt (đã có VAT) -> Diện tích quy hoạch tối đa
+      const revCfg = TT17_NORM_TABLES[d.revProjectType] || TT17_NORM_TABLES.pk_2000;
+      const overheadMultiplier = (1 + revCfg.taskRatio + revCfg.appraiseRatio + revCfg.manageRatio + (d.includePublishPct / 100)) * (1 + d.revVatPct / 100);
+      const revAvailBasePlan = overheadMultiplier > 0 ? d.revBudgetMil / overheadMultiplier : 0;
+
+      // Tìm diện tích ha tối đa thỏa mãn area * interpolateNorm(area) * kFactor <= revAvailBasePlan bằng binary search
+      let lo = 0.5, hi = 20000;
+      for (let iter = 0; iter < 50; iter++) {
+        const mid = (lo + hi) / 2;
+        const costMid = mid * interpolateNorm(mid, revCfg.points) * d.revKFactor;
+        if (costMid <= revAvailBasePlan) lo = mid;
+        else hi = mid;
+      }
+      const revMaxAreaHa = lo;
+      const revTaskCost = revAvailBasePlan * revCfg.taskRatio;
+      const revAppraiseCost = revAvailBasePlan * revCfg.appraiseRatio;
+      const revManageCost = revAvailBasePlan * revCfg.manageRatio;
+      const revPreTax = d.revBudgetMil / (1 + d.revVatPct / 100);
+      const revVat = d.revBudgetMil - revPreTax;
+
+      return {
+        cfg, unitNorm, basePlanCost, taskCost, appraiseCost, manageCost, publishCost,
+        preTaxTotal, vatAmount, grandTotalMil,
+        revCfg, revAvailBasePlan, revMaxAreaHa, revTaskCost, revAppraiseCost, revManageCost, revPreTax, revVat
+      };
+    }
+
+    // =========================================================================
+    // 6. UI RENDERING FOR TABS & ACTIVE CALCULATOR
+    // =========================================================================
+    function renderTabs() {
+      const container = document.getElementById('module-tabs');
+      container.innerHTML = MODULES.map(m => {
+        const active = m.id === state.activeTab;
+        return `
+          <button onclick="switchTab('${m.id}')" class="text-left p-3.5 rounded-2xl border transition-all flex flex-col justify-between gap-1.5 ${
+            active
+              ? 'bg-accent text-white border-accent shadow-sm'
+              : 'bg-white dark:bg-arch-slateCard border-slate-200/80 dark:border-arch-slateBorder text-slate-700 dark:text-slate-200 hover:border-accent'
+          }">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-[11px] font-bold uppercase tracking-wider ${active ? 'text-arch-sand' : 'text-accent'}">${m.code}</span>
+              <span class="${active ? 'text-white' : 'text-slate-400'}" data-icon="${m.icon}"></span>
+            </div>
+            <div class="font-display font-bold text-xs sm:text-sm leading-tight">${m.shortTitle}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      saveState();
+      renderTabs();
+      renderActiveModule();
+    }
+
+    function switchMode(modId, mode) {
+      state.modes[modId] = mode;
+      saveState();
+      renderActiveModule();
+    }
+
+    function updateField(modId, field, value, isNumber = true) {
+      state[modId][field] = isNumber ? (parseFloat(value) || 0) : value;
+      saveState();
+      renderActiveModule();
+    }
+
+    function renderModeHeader(mod) {
+      const mode = state.modes[mod.id] || 'forward';
+      return `
+        <div class="bento-card bg-white dark:bg-arch-slateCard p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-arch-sand/70 text-slate-900">${mod.code}</span>
+              <span class="text-xs font-semibold text-accent">${mod.standard}</span>
+            </div>
+            <h2 class="font-display font-extrabold text-xl text-slate-900 dark:text-white">Tính toán Chỉ tiêu &amp; Kiểm tra Ngược: ${mod.shortTitle}</h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Mode Switcher Pill -->
+            <div class="inline-flex p-1 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700">
+              <button onclick="switchMode('${mod.id}', 'forward')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                mode === 'forward'
+                  ? 'bg-accent text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+              }">
+                1. Tính xuôi (Theo thiết kế)
+              </button>
+              <button onclick="switchMode('${mod.id}', 'reverse')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                mode === 'reverse'
+                  ? 'bg-arch-coral text-slate-950 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+              }">
+                <span data-icon="arrowRightLeft"></span>
+                <span>2. Check công thức ngược</span>
+              </button>
+            </div>
+
+            <!-- Direct Google Drive Folder Link -->
+            <a href="${mod.driveUrl}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 inline-flex items-center gap-1.5 transition-opacity">
+              <span data-icon="hardDrive"></span>
+              <span>Drive Mục ${mod.code.split('.')[0]}</span>
+              <span data-icon="externalLink"></span>
+            </a>
+          </div>
+        </div>
+      `;
+    }
+
+    function statusBadge(pass, passText = 'ĐẠT QUY CHUẨN', failText = 'KHÔNG ĐẠT / CẦN ĐIỀU CHỈNH') {
+      return pass
+        ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">✓ ${passText}</span>`
+        : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-red-500/15 text-red-700 dark:text-red-400 border border-red-500/30">✕ ${failText}</span>`;
+    }
+
+    function inputBox(label, modId, field, val, unit = '', step = 'any') {
+      return `
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">${label}</label>
+          <div class="relative flex items-center">
+            <input type="number" step="${step}" value="${val}" onchange="updateField('${modId}', '${field}', this.value)"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/90 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-accent" />
+            ${unit ? `<span class="absolute right-3 text-[11px] font-semibold text-slate-400 pointer-events-none">${unit}</span>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderActiveModule() {
+      const mod = MODULES.find(m => m.id === state.activeTab) || MODULES[0];
+      const mode = state.modes[mod.id] || 'forward';
+      const canvas = document.getElementById('module-canvas');
+      let bodyHtml = '';
+
+      // -----------------------------------------------------------------------
+      // MODULE 3: NHÀ Ở XÃ HỘI
+      // -----------------------------------------------------------------------
+      if (mod.id === 'noxh') {
+        const d = state.noxh;
+        const r = calcNoxh();
+        if (mode === 'forward') {
+          bodyHtml = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div class="lg:col-span-5 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-4">
+                <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Thông số Quỹ đất Ở Thương mại (Tính xuôi)</h3>
+                <div class="grid grid-cols-2 gap-3">
+                  ${inputBox('Đất ở thương mại', 'noxh', 'commLandArea', d.commLandArea, 'm²')}
+                  ${inputBox('Hệ số SD đất (K)', 'noxh', 'far', d.far, 'lần', '0.1')}
+                  ${inputBox('Tỷ lệ quỹ đất NOXH', 'noxh', 'ratioPct', d.ratioPct, '%', '1')}
+                  ${inputBox('Diện tích bình quân căn', 'noxh', 'avgUnitArea', d.avgUnitArea, 'm²/căn')}
+                  ${inputBox('Giá đất tham chiếu', 'noxh', 'landPriceMil', d.landPriceMil, 'Tr.đ/m²', '0.5')}
+                  ${inputBox('Suất HTKT tham chiếu', 'noxh', 'infraCostMil', d.infraCostMil, 'Tr.đ/m²', '0.1')}
+                </div>
+              </div>
+
+              <div class="lg:col-span-7 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-5 flex flex-col justify-between">
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Kết quả Tính toán Nhà ở Xã hội</h3>
+                    <button onclick="copyModuleResult('noxh')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-accent hover:text-white inline-flex items-center gap-1.5">
+                      <span data-icon="copy"></span><span>Sao chép kết quả</span>
+                    </button>
+                  </div>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="p-4 rounded-2xl bg-arch-tealLight/60 dark:bg-arch-teal/15 border border-arch-teal/30">
+                      <div class="text-[11px] font-semibold text-slate-500">Đất NOXH yêu cầu</div>
+                      <div class="font-display font-extrabold text-xl text-accent tabular-nums mt-1">${fmtInt(r.noxhLand)} m²</div>
+                      <div class="text-[10px] text-slate-400">${d.ratioPct}% đất ở TM</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-[11px] font-semibold text-slate-500">Sàn NOXH tối thiểu</div>
+                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums mt-1">${fmtInt(r.minNoxhFloor)} m²</div>
+                      <div class="text-[10px] text-slate-400">Hệ số K = ${d.far}</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-[11px] font-semibold text-slate-500">Số căn hộ NOXH</div>
+                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums mt-1">${fmtInt(r.units)} căn</div>
+                      <div class="text-[10px] text-slate-400">~${fmtInt(r.pop)} cư dân</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-arch-sand/40 dark:bg-slate-800">
+                      <div class="text-[11px] font-semibold text-slate-500">Tiền nộp tương đương</div>
+                      <div class="font-display font-extrabold text-xl text-arch-coralDark dark:text-arch-coral tabular-nums mt-1">${fmtDec(r.cashEquivMil / 1000, 2)} tỷ</div>
+                      <div class="text-[10px] text-slate-400">${fmtInt(r.cashEquivMil)} Tr.đ</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/70 text-xs font-mono text-slate-600 dark:text-slate-300">
+                  Đất_NOXH = ${fmtInt(d.commLandArea)} × ${d.ratioPct}% = ${fmtInt(r.noxhLand)} m² | Sàn_NOXH = ${fmtInt(r.noxhLand)} × ${d.far} = ${fmtInt(r.minNoxhFloor)} m²
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          bodyHtml = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div class="lg:col-span-5 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-4">
+                <h3 class="font-display font-bold text-base text-arch-coralDark dark:text-arch-coral">Nhập Sàn NOXH Thiết kế (Check Ngược)</h3>
+                ${inputBox('Tổng diện tích sàn NOXH thiết kế', 'noxh', 'revDesignNoxhFloor', d.revDesignNoxhFloor, 'm² sàn')}
+                ${inputBox('Đất ở thương mại dự kiến của đồ án', 'noxh', 'revTargetCommLand', d.revTargetCommLand, 'm²')}
+                <div class="grid grid-cols-2 gap-3">
+                  ${inputBox('Hệ số SD đất (K)', 'noxh', 'far', d.far, 'lần', '0.1')}
+                  ${inputBox('Tỷ lệ quy định', 'noxh', 'ratioPct', d.ratioPct, '%', '1')}
+                </div>
+              </div>
+
+              <div class="lg:col-span-7 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-5 flex flex-col justify-between">
+                <div class="space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Trần Đất ở Thương mại Cho phép &amp; Đối chiếu</h3>
+                    ${statusBadge(r.pass, `ĐẠT TỶ LỆ (${fmtDec(r.revAchievedRatio, 1)}%)`, `THIẾU ${fmtInt(Math.abs(r.floorGap))} M² SÀN NOXH`)}
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="p-4 rounded-2xl bg-arch-tealLight/60 dark:bg-arch-teal/15 border border-arch-teal/30">
+                      <div class="text-[11px] font-semibold text-slate-500">Đất ở TM tối đa cho phép</div>
+                      <div class="font-display font-extrabold text-xl text-accent tabular-nums mt-1">${fmtInt(r.revMaxCommLand)} m²</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-[11px] font-semibold text-slate-500">Đất NOXH quy đổi</div>
+                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums mt-1">${fmtInt(r.revEqLand)} m²</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-[11px] font-semibold text-slate-500">Sàn NOXH cần tối thiểu</div>
+                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums mt-1">${fmtInt(r.reqFloorForTarget)} m²</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/70 text-xs font-mono text-slate-600 dark:text-slate-300">
+                  Đất_TM_max = (${fmtInt(d.revDesignNoxhFloor)} / ${d.far}) / (${d.ratioPct}%) = ${fmtInt(r.revMaxCommLand)} m²
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // MODULE 4: TRƯỜNG HỌC
+      // -----------------------------------------------------------------------
+      else if (mod.id === 'school') {
+        const d = state.school || {
+          population: 15000,
+          cityTier: 'special_1',
+          rateMN: 35,
+          rateTH: 65,
+          rateTHCS: 55,
+          rateTHPT: 35,
+          revLevel: 'th',
+          revProvidedLandM2: 14500,
+          revPlannedPop: 14000
+        };
+        const r = calcSchool();
+        if (mode === 'forward') {
+          bodyHtml = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div class="lg:col-span-5 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-4">
+                <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Dân số &amp; Chỉ tiêu Học sinh / 1.000 dân</h3>
+                <div class="grid grid-cols-2 gap-3">
+                  ${inputBox('Quy mô dân số', 'school', 'population', d.population, 'người')}
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Phân loại đô thị</label>
+                    <select onchange="updateField('school', 'cityTier', this.value, false)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                      <option value="special_1" ${d.cityTier === 'special_1' ? 'selected' : ''}>Đô thị loại đặc biệt / loại I (MN 8m², PT 6m²)</option>
+                      <option value="other" ${d.cityTier === 'other' ? 'selected' : ''}>Đô thị loại II trở xuống / Khu vực khác (MN 12m², PT 10m²)</option>
+                    </select>
+                  </div>
+                  ${inputBox('Mầm non / 1.000 dân', 'school', 'rateMN', d.rateMN, 'cháu')}
+                  ${inputBox('Tiểu học / 1.000 dân', 'school', 'rateTH', d.rateTH, 'HS')}
+                  ${inputBox('THCS / 1.000 dân', 'school', 'rateTHCS', d.rateTHCS, 'HS')}
+                  ${inputBox('THPT / 1.000 dân', 'school', 'rateTHPT', d.rateTHPT, 'HS')}
+                </div>
+              </div>
+
+              <div class="lg:col-span-7 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-5 flex flex-col justify-between">
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Quỹ đất &amp; Quy mô Trường học 4 Cấp</h3>
+                      <p class="text-xs text-slate-500">Tổng quỹ đất giáo dục yêu cầu: <strong class="text-accent">${fmtInt(r.totalLand)} m²</strong> (${fmtDec(r.totalLand / 10000, 2)} ha)</p>
+                    </div>
+                    <button onclick="copyModuleResult('school')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-accent hover:text-white inline-flex items-center gap-1.5">
+                      <span data-icon="copy"></span><span>Sao chép kết quả</span>
+                    </button>
+                  </div>
+                  <table class="w-full text-xs text-left border-collapse">
+                    <thead>
+                      <tr class="border-b border-slate-200 dark:border-slate-700 text-slate-400 uppercase text-[10px]">
+                        <th class="py-2">Cấp học</th>
+                        <th class="py-2">Số HS / Cháu</th>
+                        <th class="py-2">Số lớp</th>
+                        <th class="py-2">Định mức đất</th>
+                        <th class="py-2 text-right">Đất tối thiểu</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800 tabular-nums">
+                      <tr><td class="py-2 font-bold">Mầm non</td><td>${fmtInt(r.kidsMN)}</td><td>${fmtInt(r.clsMN)}</td><td>${r.normLandMN} m²/cháu</td><td class="text-right font-bold text-accent">${fmtInt(r.landMN)} m²</td></tr>
+                      <tr><td class="py-2 font-bold">Tiểu học</td><td>${fmtInt(r.hsTH)}</td><td>${fmtInt(r.clsTH)}</td><td>${r.normLandPT} m²/HS</td><td class="text-right font-bold">${fmtInt(r.landTH)} m²</td></tr>
+                      <tr><td class="py-2 font-bold">THCS</td><td>${fmtInt(r.hsTHCS)}</td><td>${fmtInt(r.clsTHCS)}</td><td>${r.normLandPT} m²/HS</td><td class="text-right font-bold">${fmtInt(r.landTHCS)} m²</td></tr>
+                      <tr><td class="py-2 font-bold">THPT</td><td>${fmtInt(r.hsTHPT)}</td><td>${fmtInt(r.clsTHPT)}</td><td>${r.normLandPT} m²/HS</td><td class="text-right font-bold">${fmtInt(r.landTHPT)} m²</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          bodyHtml = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div class="lg:col-span-5 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-4">
+                <h3 class="font-display font-bold text-base text-arch-coralDark dark:text-arch-coral">Nhập Quỹ đất Trường học Hiện có (Check Ngược)</h3>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Cấp trường kiểm tra ngược</label>
+                  <select onchange="updateField('school', 'revLevel', this.value, false)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                    <option value="mn" ${d.revLevel === 'mn' ? 'selected' : ''}>Mầm non</option>
+                    <option value="th" ${d.revLevel === 'th' ? 'selected' : ''}>Tiểu học</option>
+                    <option value="thcs" ${d.revLevel === 'thcs' ? 'selected' : ''}>THCS</option>
+                    <option value="thpt" ${d.revLevel === 'thpt' ? 'selected' : ''}>THPT</option>
+                  </select>
+                </div>
+                ${inputBox('Diện tích lô đất trường bố trí', 'school', 'revProvidedLandM2', d.revProvidedLandM2, 'm²')}
+                ${inputBox('Quy mô dân số khu vực phục vụ dự kiến', 'school', 'revPlannedPop', d.revPlannedPop, 'người')}
+              </div>
+
+              <div class="lg:col-span-7 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-5 flex flex-col justify-between">
+                <div class="space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Dân số Phục vụ Tối đa của Lô đất (${r.lv.name})</h3>
+                    ${statusBadge(r.pass, `ĐỦ QUỸ ĐẤT (Dư ${fmtInt(r.landSurplus)} m²)`, `THIẾU ${fmtInt(Math.abs(r.landSurplus))} M² ĐẤT`)}
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="p-4 rounded-2xl bg-arch-tealLight/60 dark:bg-arch-teal/15 border border-arch-teal/30">
+                      <div class="text-[11px] font-semibold text-slate-500">Dân số phục vụ tối đa</div>
+                      <div class="font-display font-extrabold text-xl text-accent tabular-nums mt-1">${fmtInt(r.maxServedPop)} người</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-[11px] font-semibold text-slate-500">Sức chứa tối đa</div>
+                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums mt-1">${fmtInt(r.maxStudents)} ${r.lv.unitLabel}</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-[11px] font-semibold text-slate-500">Đất cần cho dân số dự kiến</div>
+                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums mt-1">${fmtInt(r.reqLandForPlannedPop)} m²</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/70 text-xs font-mono text-slate-600 dark:text-slate-300">
+                  Sức_chứa_max = ⌊${fmtInt(d.revProvidedLandM2)} / ${r.lv.landPerStudent}⌋ = ${fmtInt(r.maxStudents)} ${r.lv.unitLabel} ⇒ Dân_số_max = ${fmtInt(r.maxServedPop)} người
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // MODULE 5A: BÃI ĐỖ XE (BẢNG 2.19 QCVN 01:2021/BXD)
+      // -----------------------------------------------------------------------
+      else if (mod.id === 'parking') {
+        const d = state.parking;
+        const r = calcParking();
+        if (mode === 'forward') {
+          bodyHtml = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <!-- CỘT NHẬP LIỆU TỔ HỢP CÔNG TRÌNH -->
+              <div class="lg:col-span-5 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-4">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Quy mô Công trình (Bảng 2.19)</h3>
+                  <span class="text-[11px] font-bold text-accent">Mục 2.9.4 QCVN 01:2021</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  ${inputBox('Khách sạn ≥ 3 sao (4p/chỗ)', 'parking', 'hotel3PlusRooms', d.hotel3PlusRooms, 'phòng')}
+                  ${inputBox('Khách sạn < 3 sao (8p/chỗ)', 'parking', 'hotelUnder3Rooms', d.hotelUnder3Rooms, 'phòng')}
+                  ${inputBox('Văn phòng cao cấp (100m²)', 'parking', 'officePremiumArea', d.officePremiumArea, 'm² sàn')}
+                  ${inputBox('Trung tâm TM (100m²)', 'parking', 'mallArea', d.mallArea, 'm² sàn')}
+                  ${inputBox('Hội nghị, triển lãm (100m²)', 'parking', 'conventionArea', d.conventionArea, 'm² sàn')}
+                  ${inputBox('VP thường / Dịch vụ (200m²)', 'parking', 'officeStandardArea', d.officeStandardArea, 'm² sàn')}
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 dark:border-arch-slateBorder">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Hạng mục Ở (Nếu dự án phức hợp)</div>
+                  <div class="grid grid-cols-2 gap-3">
+                    ${inputBox('Căn hộ thương mại (100m²)', 'parking', 'aptCommArea', d.aptCommArea, 'm² sàn')}
+                    ${inputBox('Nhà ở xã hội (200m²)', 'parking', 'aptNoxhArea', d.aptNoxhArea, 'm² sàn')}
+                  </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 dark:border-arch-slateBorder">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Phương tiện Bổ sung &amp; Quy đổi Tầng hầm</div>
+                  <div class="grid grid-cols-2 gap-3">
+                    ${inputBox('Xe máy (3 m²/xe)', 'parking', 'motoPerCar', d.motoPerCar, 'xe/ô tô', '0.1')}
+                    ${inputBox('Xe đạp (0,9 m²/xe)', 'parking', 'bikePerCar', d.bikePerCar, 'xe/ô tô', '0.1')}
+                    ${inputBox('Ô tô buýt (40 m²/xe)', 'parking', 'busSpots', d.busSpots, 'xe')}
+                    ${inputBox('Ô tô tải (30 m²/xe)', 'parking', 'truckSpots', d.truckSpots, 'xe')}
+                    ${inputBox('Diện tích 1 sàn hầm', 'parking', 'basementArea', d.basementArea, 'm²')}
+                    ${inputBox('Hệ số sử dụng hầm', 'parking', 'basementEffRatio', d.basementEffRatio, 'K_sd', '0.05')}
+                  </div>
+                </div>
+              </div>
+
+              <!-- CỘT KẾT QUẢ & BẢNG ĐỊNH MỨC CHUẨN -->
+              <div class="lg:col-span-7 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-5 flex flex-col justify-between">
+                <div class="space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Tổng hợp Số Chỗ &amp; Diện tích Đỗ xe Tối thiểu</h3>
+                    <button onclick="copyModuleResult('parking')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-accent hover:text-white inline-flex items-center gap-1.5 transition-colors">
+                      <span data-icon="copy"></span><span>Sao chép kết quả</span>
+                    </button>
+                  </div>
+
+                  <!-- 4 KPI CHÍNH -->
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="p-4 rounded-2xl bg-arch-tealLight/60 dark:bg-arch-teal/15 border border-arch-teal/30">
+                      <div class="text-[11px] font-semibold text-slate-500">Chỗ ô tô con tối thiểu</div>
+                      <div class="font-display font-extrabold text-xl text-accent tabular-nums mt-1">${fmtInt(r.carSpots)} xe</div>
+                      <div class="text-[10px] text-slate-400">Chính xác: ${fmtDec(r.rawCarSpots, 2)}</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-[11px] font-semibold text-slate-500">Diện tích đỗ xe (Net)</div>
+                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums mt-1">${fmtInt(r.totalNetParkingArea)} m²</div>
+                      <div class="text-[10px] text-slate-400">Theo diện tích xe chuẩn</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-[11px] font-semibold text-slate-500">Sàn hầm cần thiết (Gross)</div>
+                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums mt-1">${fmtInt(r.totalGrossBasementArea)} m²</div>
+                      <div class="text-[10px] text-slate-400">Chia hệ số K=${d.basementEffRatio}</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-arch-sand/40 dark:bg-slate-800">
+                      <div class="text-[11px] font-semibold text-slate-500">Số tầng hầm quy đổi</div>
+                      <div class="font-display font-extrabold text-xl text-arch-coralDark dark:text-arch-coral tabular-nums mt-1">${fmtDec(r.basementsNeeded, 2)} hầm</div>
+                      <div class="text-[10px] text-slate-400">Sàn ${fmtInt(d.basementArea)} m²/hầm</div>
+                    </div>
+                  </div>
+
+                  <!-- BẢNG CHI TIẾT PHƯƠNG TIỆN THEO QUY CHUẨN -->
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left border-collapse">
+                      <thead>
+                        <tr class="border-b border-slate-200 dark:border-slate-700 text-slate-400 uppercase text-[10px]">
+                          <th class="py-2">Loại phương tiện (QCVN 01:2021)</th>
+                          <th class="py-2">Định mức diện tích</th>
+                          <th class="py-2">Số lượng quy đổi</th>
+                          <th class="py-2 text-right">Diện tích yêu cầu (m²)</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100 dark:divide-slate-800 tabular-nums">
+                        <tr>
+                          <td class="py-2 font-bold">1. Ô tô con</td>
+                          <td>25 m²/xe</td>
+                          <td>${fmtInt(r.carSpots)} xe</td>
+                          <td class="text-right font-bold text-accent">${fmtInt(r.areaCar)} m²</td>
+                        </tr>
+                        <tr>
+                          <td class="py-2 font-bold">2. Xe máy</td>
+                          <td>3 m²/xe</td>
+                          <td>${fmtInt(r.motoSpots)} xe</td>
+                          <td class="text-right font-bold">${fmtInt(r.areaMoto)} m²</td>
+                        </tr>
+                        <tr>
+                          <td class="py-2 font-bold">3. Xe đạp</td>
+                          <td>0,9 m²/xe</td>
+                          <td>${fmtInt(r.bikeSpots)} xe</td>
+                          <td class="text-right font-bold">${fmtDec(r.areaBike, 1)} m²</td>
+                        </tr>
+                        <tr>
+                          <td class="py-2 font-bold">4. Ô tô buýt</td>
+                          <td>40 m²/xe</td>
+                          <td>${fmtInt(r.busSpots)} xe</td>
+                          <td class="text-right font-bold">${fmtInt(r.areaBus)} m²</td>
+                        </tr>
+                        <tr>
+                          <td class="py-2 font-bold">5. Ô tô tải</td>
+                          <td>30 m²/xe</td>
+                          <td>${fmtInt(r.truckSpots)} xe</td>
+                          <td class="text-right font-bold">${fmtInt(r.areaTruck)} m²</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <!-- KHỐI CĂN CỨ PHÁP LÝ BẢNG 2.19 & DIỆN TÍCH XE THEO ẢNH -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 text-[11px] text-slate-700 dark:text-slate-300 space-y-2.5">
+                  <div class="font-display font-bold text-xs text-slate-900 dark:text-white">2. Văn phòng – thương mại dịch vụ – khách sạn</div>
+                  <div class="text-slate-500 dark:text-slate-400"><strong>Căn cứ:</strong> QCVN 01:2021/BXD – Quy chuẩn kỹ thuật quốc gia về quy hoạch xây dựng. Tại <strong>mục 2.9.4 – Bãi đỗ xe, Bảng 2.19</strong>, quy định số chỗ đỗ ô tô con tối thiểu như sau:</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-white dark:bg-slate-800/70 p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-700">
+                    <div class="flex justify-between"><span>Khách sạn từ 3 sao trở lên</span><strong>4 phòng/1 chỗ</strong></div>
+                    <div class="flex justify-between"><span>Văn phòng cao cấp</span><strong>100 m² sàn sử dụng/1 chỗ</strong></div>
+                    <div class="flex justify-between"><span>Trung tâm thương mại</span><strong>100 m² sàn sử dụng/1 chỗ</strong></div>
+                    <div class="flex justify-between"><span>Trung tâm hội nghị, triển lãm</span><strong>100 m² sàn sử dụng/1 chỗ</strong></div>
+                    <div class="sm:col-span-2 flex justify-between pt-1 border-t border-slate-100 dark:border-slate-700"><span>Khách sạn dưới 3 sao, văn phòng thông thường, công trình dịch vụ</span><strong>Tối thiểu 50% định mức tương ứng</strong></div>
+                  </div>
+                  <div class="font-bold text-slate-800 dark:text-slate-200 pt-0.5">Diện tích dành cho một chỗ đỗ xe được quy định như sau:</div>
+                  <div class="flex flex-wrap gap-2">
+                    <span class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700">Ô tô con: <strong>25 m²/xe</strong></span>
+                    <span class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700">Xe máy: <strong>3 m²/xe</strong></span>
+                    <span class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700">Xe đạp: <strong>0,9 m²/xe</strong></span>
+                    <span class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700">Ô tô buýt: <strong>40 m²/xe</strong></span>
+                    <span class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700">Ô tô tải: <strong>30 m²/xe</strong></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          bodyHtml = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <!-- CỘT NHẬP DỮ LIỆU THỰC TẾ ĐỂ CHECK NGƯỢC -->
+              <div class="lg:col-span-5 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-4">
+                <h3 class="font-display font-bold text-base text-arch-coralDark dark:text-arch-coral">Nhập Quỹ Đỗ xe Hiện có (Check Ngược)</h3>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Dữ liệu đầu vào kiểm tra ngược</label>
+                  <select onchange="updateField('parking', 'revInputMode', this.value, false)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                    <option value="area" ${d.revInputMode === 'area' ? 'selected' : ''}>Nhập Tổng diện tích đỗ xe thực tế (m²)</option>
+                    <option value="spots" ${d.revInputMode === 'spots' ? 'selected' : ''}>Nhập trực tiếp Số chỗ ô tô con bố trí được (xe)</option>
+                  </select>
+                </div>
+
+                ${d.revInputMode === 'area'
+                  ? `<div class="grid grid-cols-2 gap-3">
+                      ${inputBox('Diện tích đỗ xe (Net)', 'parking', 'revProvidedArea', d.revProvidedArea, 'm²')}
+                      ${inputBox('Tỷ lệ xe máy/khác', 'parking', 'revNonCarSharePct', d.revNonCarSharePct, '%')}
+                    </div>`
+                  : inputBox('Số chỗ ô tô con bố trí thực tế (25 m²/xe)', 'parking', 'revProvidedCarSpots', d.revProvidedCarSpots, 'chỗ')
+                }
+
+                <div class="pt-2 border-t border-slate-100 dark:border-arch-slateBorder space-y-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Loại công trình cần đối chiếu (Bảng 2.19)</label>
+                    <select onchange="updateField('parking', 'revCheckType', this.value, false)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                      <option value="hotel_3plus" ${d.revCheckType === 'hotel_3plus' ? 'selected' : ''}>Khách sạn từ 3 sao trở lên (4 phòng / 1 chỗ)</option>
+                      <option value="office_premium" ${d.revCheckType === 'office_premium' ? 'selected' : ''}>Văn phòng cao cấp (100 m² sàn sử dụng / 1 chỗ)</option>
+                      <option value="mall" ${d.revCheckType === 'mall' ? 'selected' : ''}>Trung tâm thương mại (100 m² sàn sử dụng / 1 chỗ)</option>
+                      <option value="convention" ${d.revCheckType === 'convention' ? 'selected' : ''}>Trung tâm hội nghị, triển lãm (100 m² sàn sử dụng / 1 chỗ)</option>
+                      <option value="hotel_under3" ${d.revCheckType === 'hotel_under3' ? 'selected' : ''}>Khách sạn dưới 3 sao (50% ĐM → 8 phòng / 1 chỗ)</option>
+                      <option value="office_std" ${d.revCheckType === 'office_std' ? 'selected' : ''}>Văn phòng thông thường, dịch vụ (50% ĐM → 200 m² / 1 chỗ)</option>
+                    </select>
+                  </div>
+                  ${inputBox(`Quy mô dự kiến (${r.selectedRev.unit})`, 'parking', 'revTargetScale', d.revTargetScale, r.selectedRev.unit)}
+                </div>
+              </div>
+
+              <!-- CỘT KẾT QUẢ QUY ĐỔI NGƯỢC TẤT CẢ LOẠI HÌNH -->
+              <div class="lg:col-span-7 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-5 flex flex-col justify-between">
+                <div class="space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Trần Quy mô Công trình Cho phép (Bảng 2.19)</h3>
+                      <p class="text-xs text-slate-500">Năng lực đỗ ô tô con quy đổi: <strong class="text-accent">${fmtInt(r.revEffectiveCarSpots)} chỗ ô tô con</strong> (25 m²/xe)</p>
+                    </div>
+                    ${statusBadge(r.pass, `ĐỦ CHỖ ĐỖ (${fmtDec(r.fulfillPct, 1)}%)`, `THIẾU ${fmtInt(Math.abs(r.carSpotsMargin))} CHỖ Ô TÔ`)}
+                  </div>
+
+                  <!-- KẾT QUẢ ĐỐI CHIẾU HẠNG MỤC ĐANG CHỌN -->
+                  <div class="p-4 rounded-2xl bg-arch-tealLight/60 dark:bg-arch-teal/15 border border-arch-teal/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <div class="text-[11px] font-bold uppercase text-accent">Quy mô tối đa cho phép (${r.selectedRev.label})</div>
+                      <div class="font-display font-extrabold text-2xl text-slate-900 dark:text-white tabular-nums mt-0.5">${fmtInt(r.selectedRev.maxVal)} ${r.selectedRev.unit}</div>
+                    </div>
+                    <div class="text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+                      <div>Yêu cầu phương án: <strong>${fmtInt(r.reqCarsForTarget)} chỗ</strong></div>
+                      <div>Chênh lệch chỗ đỗ: <strong class="${r.carSpotsMargin >= 0 ? 'text-emerald-600' : 'text-red-600'}">${r.carSpotsMargin >= 0 ? '+' : ''}${fmtInt(r.carSpotsMargin)} chỗ</strong></div>
+                    </div>
+                  </div>
+
+                  <!-- BẢNG QUY ĐỔI NGƯỢC ĐỒNG THỜI CHO TOÀN BỘ 5 NHÓM CÔNG TRÌNH BẢNG 2.19 -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs tabular-nums">
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 flex justify-between items-center">
+                      <span class="text-slate-500">Khách sạn ≥ 3 sao (×4):</span>
+                      <strong class="text-slate-900 dark:text-white">${fmtInt(r.maxHotel3PlusRooms)} phòng</strong>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 flex justify-between items-center">
+                      <span class="text-slate-500">Khách sạn &lt; 3 sao (×8):</span>
+                      <strong class="text-slate-900 dark:text-white">${fmtInt(r.maxHotelUnder3Rooms)} phòng</strong>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 flex justify-between items-center">
+                      <span class="text-slate-500">VP cao cấp / TTTM / Hội nghị (×100):</span>
+                      <strong class="text-slate-900 dark:text-white">${fmtInt(r.maxOfficePremArea)} m² sàn</strong>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 flex justify-between items-center">
+                      <span class="text-slate-500">VP thường / Dịch vụ (×200):</span>
+                      <strong class="text-slate-900 dark:text-white">${fmtInt(r.maxOfficeStdArea)} m² sàn</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800 text-xs space-y-1 font-mono text-slate-600 dark:text-slate-300">
+                  <div class="font-sans font-bold text-slate-800 dark:text-slate-200">Công thức kiểm tra ngược Bảng 2.19:</div>
+                  <div>• Số_chỗ_ô_tô_con = ${d.revInputMode === 'spots' ? fmtInt(d.revProvidedCarSpots) : `⌊(${fmtInt(d.revProvidedArea)} × ${100 - d.revNonCarSharePct}%) / 25⌋ = ${fmtInt(r.revEffectiveCarSpots)}`} chỗ</div>
+                  <div>• Quy_mô_tối_đa = Số_chỗ_ô_tô_con × ${r.selectedRev.divisor} = ${fmtInt(r.selectedRev.maxVal)} ${r.selectedRev.unit}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // MODULE 5B: THANG MÁY
+      // -----------------------------------------------------------------------
+      else if (mod.id === 'elevator') {
+        const d = state.elevator;
+        const r = calcElevator();
+        if (mode === 'forward') {
+          bodyHtml = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div class="lg:col-span-5 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-4">
+                <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Thông số Tòa nhà &amp; Thang máy (Tính xuôi)</h3>
+                <div class="grid grid-cols-2 gap-3">
+                  ${inputBox('Số tầng nổi', 'elevator', 'aboveFloors', d.aboveFloors, 'tầng')}
+                  ${inputBox('Số tầng hầm', 'elevator', 'basementFloors', d.basementFloors, 'tầng')}
+                  ${inputBox('Tổng số căn hộ', 'elevator', 'totalApts', d.totalApts, 'căn')}
+                  ${inputBox('Hệ số nhân khẩu/căn', 'elevator', 'popPerApt', d.popPerApt, 'người', '0.1')}
+                </div>
+                <div class="grid grid-cols-3 gap-2.5 pt-2 border-t border-slate-100 dark:border-arch-slateBorder">
+                  ${inputBox('Số thang máy', 'elevator', 'elevatorCount', d.elevatorCount, 'thang')}
+                  ${inputBox('Tải trọng', 'elevator', 'loadKg', d.loadKg, 'kg')}
+                  ${inputBox('Tốc độ', 'elevator', 'speedMs', d.speedMs, 'm/s', '0.5')}
+                </div>
+              </div>
+
+              <div class="lg:col-span-7 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-5 flex flex-col justify-between">
+                <div class="space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Kiểm tra Số lượng, Tải trọng &amp; Thời gian chờ</h3>
+                    ${statusBadge(r.forwardPass, `ĐẠT QCVN 04:2021 (${d.elevatorCount}/${r.minRequired} thang)`, `CHƯA ĐẠT (Cần tối thiểu ${r.minRequired} thang / băng ca)`)}
+                  </div>
+
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="p-4 rounded-2xl bg-arch-tealLight/60 dark:bg-arch-teal/15 border border-arch-teal/30">
+                      <div class="text-[11px] font-semibold text-slate-500">Số thang tối thiểu</div>
+                      <div class="font-display font-extrabold text-xl text-accent tabular-nums mt-1">${r.minRequired} thang</div>
+                      <div class="text-[10px] text-slate-400">Dân số: ${fmtInt(r.totalPop)} ng</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-[11px] font-semibold text-slate-500">Thời gian chờ (Interval)</div>
+                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums mt-1">${fmtDec(r.intervalSec, 1)} giây</div>
+                      <div class="text-[10px] text-slate-400">Chu kỳ RTT: ${fmtDec(r.rttSec, 0)}s</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-[11px] font-semibold text-slate-500">Năng lực 5 phút (HC)</div>
+                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums mt-1">${fmtDec(r.hc5MinPct, 1)}%</div>
+                      <div class="text-[10px] text-slate-400">Chuẩn ≥ 10-12%</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-[11px] font-semibold text-slate-500">Băng ca &amp; PCCC</div>
+                      <div class="font-display font-extrabold text-sm ${r.stretcherOk ? 'text-emerald-600' : 'text-red-600'} mt-1">${r.stretcherOk ? 'Đạt ≥ 1000kg' : 'Thiếu băng ca'}</div>
+                      <div class="text-[10px] text-slate-400">${r.needsFireElevator ? 'Bắt buộc thang PCCC' : 'Cao ~' + fmtDec(r.buildingHeightM, 0) + 'm'}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800 text-xs space-y-1 font-mono text-slate-600 dark:text-slate-300">
+                  <div class="font-sans font-bold text-slate-800 dark:text-slate-200">Tiêu chuẩn QCVN 04:2021/BXD:</div>
+                  <div>• Số thang tối thiểu = max(⌈${r.totalPop} / 200⌉, ⌈${d.totalApts} / 70⌉) = max(${r.minByPop}, ${r.minByApts}) = ${r.minRequired} thang</div>
+                  <div>• Nhà chung cư ≥ 10 tầng (hoặc H ≥ 28m) bắt buộc có thang vận chuyển băng ca (1.100 × 2.100 mm, tải trọng ≥ 1.000 kg).</div>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          bodyHtml = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div class="lg:col-span-5 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-4">
+                <h3 class="font-display font-bold text-base text-arch-coralDark dark:text-arch-coral">Nhập Số Thang máy Hiện Bố trí (Check Ngược)</h3>
+                <div class="grid grid-cols-2 gap-3">
+                  ${inputBox('Số thang máy bố trí', 'elevator', 'revElevatorCount', d.revElevatorCount, 'thang')}
+                  ${inputBox('Tải trọng mỗi thang', 'elevator', 'revLoadKg', d.revLoadKg, 'kg')}
+                  ${inputBox('Số tầng nổi phục vụ', 'elevator', 'revFloors', d.revFloors, 'tầng')}
+                  ${inputBox('Hệ số nhân khẩu/căn', 'elevator', 'popPerApt', d.popPerApt, 'người', '0.1')}
+                </div>
+                ${inputBox('Số căn hộ dự kiến bố trí trong tòa nhà', 'elevator', 'revPlannedApts', d.revPlannedApts, 'căn hộ')}
+              </div>
+
+              <div class="lg:col-span-7 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-5 flex flex-col justify-between">
+                <div class="space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Giới hạn Căn hộ &amp; Dân số Tối đa Cho phép</h3>
+                    ${statusBadge(r.revPass, `ĐẠT (Dư ${r.aptsMargin} căn hộ)`, !r.revStretcherPass ? 'VI PHẠM TẢI TRỌNG BĂNG CA ≥ 1000KG' : `VƯỢT QUÁ ${Math.abs(r.aptsMargin)} CĂN HỘ`)}
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="p-4 rounded-2xl bg-arch-tealLight/60 dark:bg-arch-teal/15 border border-arch-teal/30">
+                      <div class="text-[11px] font-semibold text-slate-500">Số căn hộ tối đa cho phép</div>
+                      <div class="font-display font-extrabold text-xl text-accent tabular-nums mt-1">${fmtInt(r.revMaxApts)} căn</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-[11px] font-semibold text-slate-500">Quy mô dân số tối đa</div>
+                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums mt-1">${fmtInt(r.revMaxPop)} người</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-[11px] font-semibold text-slate-500">Kiểm tra băng ca cấp cứu</div>
+                      <div class="font-display font-extrabold text-base ${r.revStretcherPass ? 'text-emerald-600' : 'text-red-600'} mt-1">${r.revStretcherPass ? 'Hợp lệ' : 'Cần ≥ 1000 kg'}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800 text-xs space-y-1 font-mono text-slate-600 dark:text-slate-300">
+                  <div class="font-sans font-bold text-slate-800 dark:text-slate-200">Công thức kiểm tra ngược:</div>
+                  <div>• Dân_số_max = Số_thang × 200 = ${d.revElevatorCount} × 200 = ${fmtInt(r.revMaxPop)} người</div>
+                  <div>• Số_căn_hộ_max = min(Số_thang × 70, ⌊Dân_số_max / ${d.popPerApt}⌋) = ${fmtInt(r.revMaxApts)} căn hộ</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // MODULE 6: HẠ TẦNG KỸ THUẬT (HTKT)
+      // -----------------------------------------------------------------------
+      else if (mod.id === 'htkt') {
+        const d = state.htkt;
+        const r = calcHtkt();
+        if (mode === 'forward') {
+          bodyHtml = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div class="lg:col-span-5 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-4">
+                <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Thông số Quy hoạch &amp; Định mức HTKT</h3>
+                <div class="grid grid-cols-2 gap-3">
+                  ${inputBox('Quy mô dân số (N)', 'htkt', 'population', d.population, 'người')}
+                  ${inputBox('Diện tích toàn khu', 'htkt', 'totalAreaHa', d.totalAreaHa, 'ha', '0.1')}
+                  ${inputBox('Tiêu chuẩn cấp nước', 'htkt', 'waterNorm', d.waterNorm, 'l/ng.ngđ')}
+                  ${inputBox('Nước chữa cháy (3h)', 'htkt', 'fireFlowLs', d.fireFlowLs, 'lít/s')}
+                  ${inputBox('Tiêu chuẩn cấp điện', 'htkt', 'elecNormW', d.elecNormW, 'W/người')}
+                  ${inputBox('Rác thải sinh hoạt', 'htkt', 'wasteRate', d.wasteRate, 'kg/ng.ngđ', '0.1')}
+                </div>
+                ${inputBox('Diện tích đất cây xanh công cộng', 'htkt', 'greenAreaHa', d.greenAreaHa, 'ha', '0.1')}
+              </div>
+
+              <div class="lg:col-span-7 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-5 flex flex-col justify-between">
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Tổng hợp Phụ tải Hạ tầng Kỹ thuật (QCVN 01:2026)</h3>
+                    <button onclick="copyModuleResult('htkt')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-accent hover:text-white inline-flex items-center gap-1.5">
+                      <span data-icon="copy"></span><span>Sao chép kết quả</span>
+                    </button>
+                  </div>
+
+                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div class="p-4 rounded-2xl bg-arch-tealLight/60 dark:bg-arch-teal/15 border border-arch-teal/30">
+                      <div class="text-[11px] font-semibold text-slate-500">1. Tổng cấp nước sạch</div>
+                      <div class="font-display font-extrabold text-xl text-accent tabular-nums mt-1">${fmtInt(r.totalWaterM3)} m³/ngđ</div>
+                      <div class="text-[10px] text-slate-400">Sinh hoạt: ${fmtInt(r.qSinhHoat)} m³/ngđ</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-[11px] font-semibold text-slate-500">2. Nước thải sinh hoạt</div>
+                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums mt-1">${fmtInt(r.wastewaterM3)} m³/ngđ</div>
+                      <div class="text-[10px] text-slate-400">90% cấp nước SH</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-[11px] font-semibold text-slate-500">3. Công suất trạm biến áp</div>
+                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums mt-1">${fmtInt(r.totalElecKva)} kVA</div>
+                      <div class="text-[10px] text-slate-400">Đã gồm công cộng &amp; K_đt</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-[11px] font-semibold text-slate-500">4. Chất thải rắn (CTR)</div>
+                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums mt-1">${fmtDec(r.solidWasteTon, 2)} tấn/ngđ</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 col-span-2">
+                      <div class="text-[11px] font-semibold text-slate-500">5. Chỉ tiêu Cây xanh công cộng</div>
+                      <div class="font-display font-extrabold text-xl ${r.greenPass ? 'text-emerald-600' : 'text-red-600'} tabular-nums mt-1">${fmtDec(r.greenM2PerCap, 2)} m²/người <span class="text-xs font-normal text-slate-500">(Chuẩn đơn vị ở ≥ 2,0 m²/người)</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 text-xs font-mono text-slate-600 dark:text-slate-300 space-y-1">
+                  <div>• Q_cấp_nước = (Q_SH × 1,10 × 1,15) + Q_chữa_cháy_3h = ${fmtInt(r.totalWaterM3)} m³/ngđ</div>
+                  <div>• P_điện = (N × ${d.elecNormW}W × 1,35 × 0,85) / 0,85 = ${fmtInt(r.totalElecKva)} kVA</div>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          bodyHtml = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div class="lg:col-span-5 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-4">
+                <h3 class="font-display font-bold text-base text-arch-coralDark dark:text-arch-coral">Nguồn Hạ tầng Đấu nối Giới hạn (Check Ngược)</h3>
+                ${inputBox('Công suất nguồn Cấp nước sạch tại điểm đấu nối', 'htkt', 'revCapWaterM3', d.revCapWaterM3, 'm³/ngđ')}
+                ${inputBox('Công suất nguồn Điện / Trạm biến áp khu vực', 'htkt', 'revCapElecKVA', d.revCapElecKVA, 'kVA')}
+                ${inputBox('Công suất Trạm xử lý nước thải tiếp nhận', 'htkt', 'revCapWastewaterM3', d.revCapWastewaterM3, 'm³/ngđ')}
+                ${inputBox('Quỹ đất cây xanh công cộng bố trí', 'htkt', 'revGreenAreaHa', d.revGreenAreaHa, 'ha', '0.1')}
+                ${inputBox('Dân số đồ án cần đối chiếu sức tải', 'htkt', 'population', d.population, 'người')}
+              </div>
+
+              <div class="lg:col-span-7 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-5 flex flex-col justify-between">
+                <div class="space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Sức tải Dân số Tối đa &amp; Nút thắt Cổ chai</h3>
+                    ${statusBadge(r.pass, `ĐỦ SỨC TẢI HẠ TẦNG`, `VƯỢT NGƯỠNG HẠ TẦNG (${r.bottleneck.name})`)}
+                  </div>
+
+                  <div class="p-4 rounded-2xl bg-arch-coral/15 border border-arch-coral/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <div class="text-[11px] font-bold uppercase text-arch-coralDark dark:text-arch-coral">Ngưỡng dân số tối đa toàn khu tiếp nhận được</div>
+                      <div class="font-display font-extrabold text-2xl text-slate-900 dark:text-white tabular-nums mt-0.5">${fmtInt(r.maxSafePop)} người</div>
+                    </div>
+                    <div class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      Hệ thống chạm giới hạn trước: <span class="font-extrabold text-arch-coralDark dark:text-arch-coral underline">${r.bottleneck.name}</span>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-3 text-xs">
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-slate-400">Ngưỡng theo Cấp nước</div>
+                      <div class="font-display font-extrabold text-lg tabular-nums mt-0.5">${fmtInt(r.maxPopWater)} dân</div>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-slate-400">Ngưỡng theo Cấp điện</div>
+                      <div class="font-display font-extrabold text-lg tabular-nums mt-0.5">${fmtInt(r.maxPopElec)} dân</div>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-slate-400">Ngưỡng theo XL Nước thải</div>
+                      <div class="font-display font-extrabold text-lg tabular-nums mt-0.5">${fmtInt(r.maxPopWastewater)} dân</div>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-slate-400">Ngưỡng theo Cây xanh (≥2m²)</div>
+                      <div class="font-display font-extrabold text-lg tabular-nums mt-0.5">${fmtInt(r.maxPopGreen)} dân</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // MODULE 7: DỰ TOÁN THÔNG TƯ 17/2025/TT-BXD
+      // -----------------------------------------------------------------------
+      else if (mod.id === 'cost') {
+        const d = state.cost;
+        const r = calcCost();
+        if (mode === 'forward') {
+          bodyHtml = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div class="lg:col-span-5 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-4">
+                <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Thông số Lập Dự toán (TT 17/2025/TT-BXD)</h3>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Loại đồ án quy hoạch</label>
+                  <select onchange="updateField('cost', 'projectType', this.value, false)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                    <option value="qhc" ${d.projectType === 'qhc' ? 'selected' : ''}>Quy hoạch chung đô thị (1/5.000 - 1/10.000)</option>
+                    <option value="pk_2000" ${d.projectType === 'pk_2000' ? 'selected' : ''}>Quy hoạch phân khu đô thị (1/2.000)</option>
+                    <option value="ct_500" ${d.projectType === 'ct_500' ? 'selected' : ''}>Quy hoạch chi tiết đô thị (1/500)</option>
+                    <option value="nong_thon" ${d.projectType === 'nong_thon' ? 'selected' : ''}>Quy hoạch chung xã / Nông thôn</option>
+                    <option value="tkdt" ${d.projectType === 'tkdt' ? 'selected' : ''}>Thiết kế đô thị riêng (1/500)</option>
+                  </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  ${inputBox('Quy mô diện tích (ha)', 'cost', 'areaHa', d.areaHa, 'ha', '0.5')}
+                  ${inputBox('Hệ số điều chỉnh (K)', 'cost', 'kFactor', d.kFactor, 'hệ số', '0.05')}
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Thuế suất VAT</label>
+                    <select onchange="updateField('cost', 'vatPct', this.value, true)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                      <option value="8" ${d.vatPct === 8 ? 'selected' : ''}>8% (Giảm thuế VAT)</option>
+                      <option value="10" ${d.vatPct === 10 ? 'selected' : ''}>10% (Chuẩn)</option>
+                    </select>
+                  </div>
+                  ${inputBox('Chi phí công bố QH', 'cost', 'includePublishPct', d.includePublishPct, '%', '0.5')}
+                </div>
+              </div>
+
+              <div class="lg:col-span-7 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-5 flex flex-col justify-between">
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Bảng Dự toán Chi phí Nội suy Tuyến tính</h3>
+                      <p class="text-[11px] text-slate-400">Định mức nội suy: <strong class="text-accent">${fmtDec(r.unitNorm, 2)} Triệu đồng/ha</strong></p>
+                    </div>
+                    <button onclick="copyModuleResult('cost')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-accent hover:text-white inline-flex items-center gap-1.5">
+                      <span data-icon="copy"></span><span>Sao chép bảng tính</span>
+                    </button>
+                  </div>
+
+                  <table class="w-full text-xs text-left border-collapse">
+                    <thead>
+                      <tr class="border-b border-slate-200 dark:border-slate-700 text-slate-400 uppercase text-[10px]">
+                        <th class="py-2">Khoản mục chi phí (TT 17/2025/TT-BXD)</th>
+                        <th class="py-2">Tỷ lệ / Định mức</th>
+                        <th class="py-2 text-right">Thành tiền (Triệu đồng)</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800 tabular-nums">
+                      <tr>
+                        <td class="py-2.5 font-semibold">1. Chi phí lập nhiệm vụ quy hoạch</td>
+                        <td>${fmtDec(r.cfg.taskRatio * 100, 1)}% × CP lập ĐA</td>
+                        <td class="text-right font-bold">${fmtDec(r.taskCost, 2)}</td>
+                      </tr>
+                      <tr>
+                        <td class="py-2.5 font-semibold">2. Chi phí lập đồ án quy hoạch</td>
+                        <td>${fmtDec(r.unitNorm, 2)} Tr/ha × ${d.areaHa} ha × K=${d.kFactor}</td>
+                        <td class="text-right font-bold text-accent">${fmtDec(r.basePlanCost, 2)}</td>
+                      </tr>
+                      <tr>
+                        <td class="py-2.5 font-semibold">3. Chi phí thẩm định nhiệm vụ &amp; đồ án</td>
+                        <td>${fmtDec(r.cfg.appraiseRatio * 100, 1)}% × CP lập ĐA</td>
+                        <td class="text-right font-bold">${fmtDec(r.appraiseCost, 2)}</td>
+                      </tr>
+                      <tr>
+                        <td class="py-2.5 font-semibold">4. Chi phí quản lý nghiệp vụ lập quy hoạch</td>
+                        <td>${fmtDec(r.cfg.manageRatio * 100, 1)}% × CP lập ĐA</td>
+                        <td class="text-right font-bold">${fmtDec(r.manageCost, 2)}</td>
+                      </tr>
+                      <tr>
+                        <td class="py-2.5 font-semibold">5. Chi phí công bố quy hoạch</td>
+                        <td>${fmtDec(d.includePublishPct, 1)}% × CP lập ĐA</td>
+                        <td class="text-right font-bold">${fmtDec(r.publishCost, 2)}</td>
+                      </tr>
+                      <tr class="bg-slate-50/80 dark:bg-slate-800/40 font-bold">
+                        <td class="py-2.5" colspan="2">Cộng chi phí trước thuế VAT</td>
+                        <td class="text-right">${fmtDec(r.preTaxTotal, 2)}</td>
+                      </tr>
+                      <tr>
+                        <td class="py-2.5" colspan="2">Thuế giá trị gia tăng (VAT ${d.vatPct}%)</td>
+                        <td class="text-right">${fmtDec(r.vatAmount, 2)}</td>
+                      </tr>
+                    </tbody>
+                    <tfoot>
+                      <tr class="border-t-2 border-slate-300 dark:border-slate-700 font-extrabold">
+                        <td class="py-3" colspan="2">TỔNG DỰ TOÁN SAU THUẾ (VNĐ)</td>
+                        <td class="py-3 text-right text-base text-arch-coralDark dark:text-arch-coral">${fmtDec(r.grandTotalMil, 2)} Tr.đ <span class="block text-[11px] font-semibold text-slate-500">(${fmtInt(r.grandTotalMil * 1000000)} VNĐ)</span></td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          bodyHtml = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div class="lg:col-span-5 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-4">
+                <h3 class="font-display font-bold text-base text-arch-coralDark dark:text-arch-coral">Nhập Tổng Ngân sách / Giá Gói thầu (Check Ngược)</h3>
+                ${inputBox('Tổng ngân sách phê duyệt (đã bao gồm VAT)', 'cost', 'revBudgetMil', d.revBudgetMil, 'Triệu đồng')}
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Loại đồ án quy hoạch</label>
+                  <select onchange="updateField('cost', 'revProjectType', this.value, false)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                    <option value="qhc" ${d.revProjectType === 'qhc' ? 'selected' : ''}>Quy hoạch chung đô thị (1/5.000 - 1/10.000)</option>
+                    <option value="pk_2000" ${d.revProjectType === 'pk_2000' ? 'selected' : ''}>Quy hoạch phân khu đô thị (1/2.000)</option>
+                    <option value="ct_500" ${d.revProjectType === 'ct_500' ? 'selected' : ''}>Quy hoạch chi tiết đô thị (1/500)</option>
+                    <option value="nong_thon" ${d.revProjectType === 'nong_thon' ? 'selected' : ''}>Quy hoạch chung xã / Nông thôn</option>
+                    <option value="tkdt" ${d.revProjectType === 'tkdt' ? 'selected' : ''}>Thiết kế đô thị riêng (1/500)</option>
+                  </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  ${inputBox('Hệ số điều chỉnh (K)', 'cost', 'revKFactor', d.revKFactor, 'hệ số', '0.05')}
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Thuế VAT</label>
+                    <select onchange="updateField('cost', 'revVatPct', this.value, true)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                      <option value="8" ${d.revVatPct === 8 ? 'selected' : ''}>8%</option>
+                      <option value="10" ${d.revVatPct === 10 ? 'selected' : ''}>10%</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="lg:col-span-7 bento-card bg-white dark:bg-arch-slateCard p-6 space-y-5 flex flex-col justify-between">
+                <div class="space-y-4">
+                  <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Quy mô Diện tích Tối đa &amp; Phân rã Ngược Ngân sách</h3>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="p-4 rounded-2xl bg-arch-tealLight/60 dark:bg-arch-teal/15 border border-arch-teal/30">
+                      <div class="text-[11px] font-semibold text-slate-500">Diện tích quy hoạch tối đa</div>
+                      <div class="font-display font-extrabold text-2xl text-accent tabular-nums mt-1">${fmtDec(r.revMaxAreaHa, 2)} ha</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-[11px] font-semibold text-slate-500">Ngân sách lập đồ án (trước thuế)</div>
+                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums mt-1">${fmtDec(r.revAvailBasePlan, 2)} Tr.đ</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                      <div class="text-[11px] font-semibold text-slate-500">Thuế VAT (${d.revVatPct}%)</div>
+                      <div class="font-display font-extrabold text-xl text-slate-900 dark:text-white tabular-nums mt-1">${fmtDec(r.revVat, 2)} Tr.đ</div>
+                    </div>
+                  </div>
+
+                  <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs space-y-1.5 tabular-nums">
+                    <div class="font-bold text-slate-700 dark:text-slate-200">Phân bổ ngược các khoản mục từ gói ${fmtInt(d.revBudgetMil)} Triệu đồng:</div>
+                    <div class="flex justify-between"><span>• Chi phí lập đồ án quy hoạch:</span><strong>${fmtDec(r.revAvailBasePlan, 2)} Triệu đồng</strong></div>
+                    <div class="flex justify-between"><span>• Chi phí lập nhiệm vụ quy hoạch:</span><strong>${fmtDec(r.revTaskCost, 2)} Triệu đồng</strong></div>
+                    <div class="flex justify-between"><span>• Chi phí thẩm định &amp; quản lý nghiệp vụ:</span><strong>${fmtDec(r.revAppraiseCost + r.revManageCost, 2)} Triệu đồng</strong></div>
+                    <div class="flex justify-between"><span>• Tổng giá trị trước thuế VAT:</span><strong>${fmtDec(r.revPreTax, 2)} Triệu đồng</strong></div>
+                  </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/70 text-xs font-mono text-slate-600 dark:text-slate-300">
+                  Giải phương trình ngược TT 17/2025: S_max × Định_mức_nội_suy(S_max) × K = ${fmtDec(r.revAvailBasePlan, 2)} Tr.đ ⇒ S_max = ${fmtDec(r.revMaxAreaHa, 2)} ha
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      canvas.innerHTML = renderModeHeader(mod) + '<div class="mt-4">' + bodyHtml + '</div>';
+      hydrateIcons();
+    }
+
+    // =========================================================================
+    // 7. CLIPBOARD EXPORT & CONSOLIDATED PRINT REPORT
+    // =========================================================================
+    function copyModuleResult(modId) {
+      let text = '';
+      if (modId === 'noxh') {
+        const r = calcNoxh();
+        text = `BẢNG TÍNH NHÀ Ở XÃ HỘI (NĐ 100/2024/NĐ-CP & QCVN 01:2026/BXD)\n- Diện tích đất NOXH: ${fmtInt(r.noxhLand)} m2\n- Tổng sàn NOXH tối thiểu: ${fmtInt(r.minNoxhFloor)} m2\n- Số căn hộ dự kiến: ${fmtInt(r.units)} căn (${fmtInt(r.pop)} người)\n- Giá trị đóng tiền tương đương: ${fmtDec(r.cashEquivMil / 1000, 2)} tỷ đồng`;
+      } else if (modId === 'school') {
+        const r = calcSchool();
+        text = `BẢNG TÍNH QUỸ ĐẤT TRƯỜNG HỌC (QCVN 01:2026/BXD)\n- Mầm non: ${fmtInt(r.kidsMN)} cháu (${r.clsMN} lớp) -> ${fmtInt(r.landMN)} m2\n- Tiểu học: ${fmtInt(r.hsTH)} HS (${r.clsTH} lớp) -> ${fmtInt(r.landTH)} m2\n- THCS: ${fmtInt(r.hsTHCS)} HS (${r.clsTHCS} lớp) -> ${fmtInt(r.landTHCS)} m2\n- THPT: ${fmtInt(r.hsTHPT)} HS (${r.clsTHPT} lớp) -> ${fmtInt(r.landTHPT)} m2\n- Tổng quỹ đất giáo dục: ${fmtInt(r.totalLand)} m2`;
+      } else if (modId === 'parking') {
+        const r = calcParking();
+        text = `BẢNG TÍNH BÃI ĐỖ XE (MỤC 2.9.4 - BẢNG 2.19 QCVN 01:2021/BXD)\n- Ô tô con (25 m²/xe): ${fmtInt(r.carSpots)} xe -> ${fmtInt(r.areaCar)} m²\n- Xe máy (3 m²/xe): ${fmtInt(r.motoSpots)} xe -> ${fmtInt(r.areaMoto)} m²\n- Xe đạp (0,9 m²/xe): ${fmtInt(r.bikeSpots)} xe -> ${fmtDec(r.areaBike, 1)} m²\n- Ô tô buýt (40 m²/xe): ${fmtInt(r.busSpots)} xe -> ${fmtInt(r.areaBus)} m²\n- Ô tô tải (30 m²/xe): ${fmtInt(r.truckSpots)} xe -> ${fmtInt(r.areaTruck)} m²\n- Tổng diện tích đỗ xe (Net): ${fmtInt(r.totalNetParkingArea)} m² | Sàn hầm (Gross): ${fmtInt(r.totalGrossBasementArea)} m² (~${fmtDec(r.basementsNeeded, 2)} hầm)`;
+      } else if (modId === 'htkt') {
+        const r = calcHtkt();
+        text = `BẢNG TÍNH HẠ TẦNG KỸ THUẬT (QCVN 01:2026/BXD)\n- Cấp nước sạch: ${fmtInt(r.totalWaterM3)} m3/ngđ\n- Nước thải SH: ${fmtInt(r.wastewaterM3)} m3/ngđ\n- Trạm biến áp: ${fmtInt(r.totalElecKva)} kVA\n- Chất thải rắn: ${fmtDec(r.solidWasteTon, 2)} tấn/ngđ\n- Cây xanh công cộng: ${fmtDec(r.greenM2PerCap, 2)} m2/người`;
+      } else if (modId === 'cost') {
+        const r = calcCost();
+        text = `DỰ TOÁN CHI PHÍ QUY HOẠCH (THÔNG TƯ 17/2025/TT-BXD)\n- Lập nhiệm vụ QH: ${fmtDec(r.taskCost, 2)} Tr.đ\n- Lập đồ án QH: ${fmtDec(r.basePlanCost, 2)} Tr.đ\n- Thẩm định & Quản lý: ${fmtDec(r.appraiseCost + r.manageCost, 2)} Tr.đ\n- Tổng cộng sau VAT: ${fmtDec(r.grandTotalMil, 2)} Triệu đồng`;
+      }
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast('Đã sao chép bảng kết quả vào bộ nhớ tạm!');
+    }
+
+    function printFullSummaryReport() {
+      const n = calcNoxh(), s = calcSchool(), p = calcParking(), e = calcElevator(), h = calcHtkt(), c = calcCost();
+      document.getElementById('print-date').innerText = new Date().toLocaleDateString('vi-VN');
+      document.getElementById('print-summary-body').innerHTML = `
+        <div class="p-3 border border-slate-300 rounded-lg">
+          <div class="font-bold text-sm mb-1">5A. BÃI ĐỖ XE (MỤC 2.9.4 - BẢNG 2.19 QCVN 01:2021/BXD)</div>
+          <div>• Tính xuôi: Ô tô con ${fmtInt(p.carSpots)} xe (25m²), Xe máy ${fmtInt(p.motoSpots)} xe (3m²), Xe đạp ${fmtInt(p.bikeSpots)} xe (0,9m²), Buýt ${fmtInt(p.busSpots)} xe (40m²), Tải ${fmtInt(p.truckSpots)} xe (30m²) → Tổng Net ${fmtInt(p.totalNetParkingArea)} m² (~${fmtDec(p.basementsNeeded, 2)} tầng hầm).</div>
+          <div>• Check ngược (${p.revEffectiveCarSpots} chỗ ô tô): KS ≥3 sao tối đa ${fmtInt(p.maxHotel3PlusRooms)} phòng | VP cao cấp/TTTM/Hội nghị tối đa ${fmtInt(p.maxOfficePremArea)} m² sàn | VP thường/DV tối đa ${fmtInt(p.maxOfficeStdArea)} m² sàn (${p.pass ? 'ĐỦ CHỖ ĐỖ' : 'THIẾU CHỖ ĐỖ'}).</div>
+        </div>
+        <div class="p-3 border border-slate-300 rounded-lg">
+          <div class="font-bold text-sm mb-1">4. TRƯỜNG HỌC (QCVN 01:2026/BXD)</div>
+          <div>• Tính xuôi: MN ${fmtInt(s.landMN)} m² | TH ${fmtInt(s.landTH)} m² | THCS ${fmtInt(s.landTHCS)} m² | THPT ${fmtInt(s.landTHPT)} m² (Tổng: ${fmtInt(s.totalLand)} m²).</div>
+          <div>• Check ngược (${s.lv.name}): Sức chứa tối đa ${fmtInt(s.maxStudents)} HS — Phục vụ tối đa ${fmtInt(s.maxServedPop)} dân (${s.pass ? 'ĐẠT' : 'QUÁ TẢI'}).</div>
+        </div>
+        <div class="p-3 border border-slate-300 rounded-lg">
+          <div class="font-bold text-sm mb-1">5B. THANG MÁY (QCVN 04:2021/BXD)</div>
+          <div>• Tính xuôi: Yêu cầu tối thiểu ${e.minRequired} thang (Bố trí ${state.elevator.elevatorCount} thang, Interval ${fmtDec(e.intervalSec, 1)}s, HC 5p: ${fmtDec(e.hc5MinPct, 1)}%).</div>
+          <div>• Check ngược: Số căn hộ tối đa cho phép = ${fmtInt(e.revMaxApts)} căn / ${fmtInt(e.revMaxPop)} dân (${e.revPass ? 'ĐẠT' : 'KHÔNG ĐẠT'}).</div>
+        </div>
+        <div class="p-3 border border-slate-300 rounded-lg">
+          <div class="font-bold text-sm mb-1">6. HẠ TẦNG KỸ THUẬT (QCVN 01:2026/BXD)</div>
+          <div>• Tính xuôi: Cấp nước ${fmtInt(h.totalWaterM3)} m³/ngđ | Nước thải ${fmtInt(h.wastewaterM3)} m³/ngđ | Điện ${fmtInt(h.totalElecKva)} kVA | CTR ${fmtDec(h.solidWasteTon, 2)} tấn/ngđ | Cây xanh ${fmtDec(h.greenM2PerCap, 2)} m²/người.</div>
+          <div>• Check ngược: Ngưỡng dân số tải tối đa = ${fmtInt(h.maxSafePop)} người (Nút thắt: ${h.bottleneck.name}).</div>
+        </div>
+        <div class="p-3 border border-slate-300 rounded-lg">
+          <div class="font-bold text-sm mb-1">7. DỰ TOÁN CHI PHÍ QUY HOẠCH (THÔNG TƯ 17/2025/TT-BXD)</div>
+          <div>• Tính xuôi: Lập đồ án ${fmtDec(c.basePlanCost, 2)} Tr.đ | Tổng dự toán sau VAT = ${fmtDec(c.grandTotalMil, 2)} Triệu đồng.</div>
+          <div>• Check ngược: Ngân sách ${fmtInt(state.cost.revBudgetMil)} Tr.đ đáp ứng quy mô tối đa ${fmtDec(c.revMaxAreaHa, 2)} ha.</div>
+        </div>
+      `;
+      window.print();
+    }
+
+    function resetAllCalculators() {
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      applyTheme();
+      renderTabs();
+      renderActiveModule();
+      toast('Đã khôi phục toàn bộ thông số mặc định!');
+    }
+
+    function toggleDarkMode() {
+      state.darkMode = !state.darkMode;
+      saveState();
+      applyTheme();
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', !!state.darkMode);
+    }
+
+    function toast(msg) {
+      const root = document.getElementById('toast-root');
+      const item = document.createElement('div');
+      item.className = 'bg-slate-900 dark:bg-arch-tealDark text-white px-4 py-2.5 rounded-2xl shadow-lg text-xs font-semibold pointer-events-auto transition-all duration-200';
+      item.innerText = msg;
+      root.appendChild(item);
+      setTimeout(() => { item.style.opacity = '0'; setTimeout(() => item.remove(), 220); }, 2400);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      renderTabs();
+      renderActiveModule();
+      hydrateIcons();
+    });
+  </script>
+</body>
+</html>
